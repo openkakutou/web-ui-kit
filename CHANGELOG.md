@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-23
+
 ### Added
 
 - `<wuik-file-drop-zone>` shows an evident "Choose files" (or "Choose a folder") action, and has `open()`, `focus()` and `reset()` methods. The new `error` attribute shows a message and the error look in place of the green accepted state, for a selection the app could not load. FR/EN strings included.
@@ -224,7 +226,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Design tokens for color (with a light/dark pair), spacing, and typography, importable from the package's single CSS entrypoint. Dark mode is switched by setting `data-theme="dark"` on the page.
 
-[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.23.1...HEAD
+[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.24.0...HEAD
+[0.24.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.23.1...v0.24.0
 [0.23.1]: https://github.com/openkakutou/web-ui-kit/compare/v0.23.0...v0.23.1
 [0.23.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.22.0...v0.23.0
 [0.22.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.21.0...v0.22.0
