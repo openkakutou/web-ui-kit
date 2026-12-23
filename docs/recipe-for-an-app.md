@@ -14,3 +14,12 @@ How character-viewer-web v0.20.0 was redone (its item 023), for its five sibling
 10. Tests: import the kit in tests that click inside its shadow DOM; give a stage an injectable `drawPixels` and a file widget an injectable reader; drive a select or a switch by `wuik-change`, a file button by `wuik-files-selected`.
 11. Check with real files on captures of every screen, looked at one by one: 1440, 1024 and 390 wide, dark and light, English and French, a small, a large and a long-named file and one that fails. No sideways scroll, a keyboard walk with a visible focus, baselines from the pinned Playwright image only.
 12. The kit follows no system theme by itself: an app sets `data-theme`.
+
+## Learned on the next two apps
+
+- A preview that must show what a match shows is compared with the game first, at the same tick and with the same values: lifebar-viewer-web drew nothing at all of a real lifebar, stage-viewer-web framed its stages a third too close.
+- A preview with a camera or a drag of its own does not sit in a `wuik-viewport`.
+- A two-choice switch of view is a `wuik-select`: the kit's radio group is vertical only.
+- The language switcher is on the first screen too.
+- In a test, the buttons of `wuik-tabs` exist once the root is in `document.body` and `slotchange` has run; in Playwright a kit button is `locator("wuik-button", { hasText })`.
+- The workflow's visual job runs in the same pinned Playwright container as the baselines, with `-u "$(id -u):$(id -g)"` locally.
