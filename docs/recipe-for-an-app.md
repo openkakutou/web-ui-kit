@@ -1,0 +1,16 @@
+# Recipe for a viewer or editor app
+
+How character-viewer-web v0.20.0 was redone (its item 023), for its five sibling apps. Paths are in that repository.
+
+1. Take `@openkakutou/web-ui-kit` ^0.24.0. Import `tokens.css` and the package once in `src/main.ts`; type it with a `src/types/web-ui-kit.d.ts` such as this repo's.
+2. `src/style.css`: copy the page rules (`html, body` full height, `body` background, colour and font from the tokens, `overflow: hidden`, `wuik-app-shell` full height). Only `--wuik-*` tokens; the one literal is the 640px media query.
+3. Shell (`src/shell/workspace-shell.ts`): `wuik-app-shell`, a `wuik-toolbar` with a wrapping row (brand, name of what is loaded with an ellipsis and a `title`, actions on the right), then a vertical `wuik-tabs` with one `wuik-tab-panel` a section.
+4. Narrow screen: `followNarrowViewport` makes the tabs horizontal under 640px. Focus: on `wuik-tab-change`, `trigger === "activation"` goes to the section's heading, `"navigation"` stays on the list.
+5. Every section opens with `wuik-section-header`: the label of the section list, one sentence of help, its actions. Panels are `wuik-panel`, never one inside another.
+6. First screen (`src/shell/launch-screen.ts`, `src/input/character-file-input-view.ts`): the app's name, what it does in one sentence, a `wuik-file-drop-zone`, one line per section. A failed load uses `error`; "choose another" uses `reset()` and `focus()`. The files of the folder travel on with what was loaded.
+7. Controls: `wuik-button` (one primary a view), `wuik-select` with a label, `wuik-switch` for an instant option, `wuik-file-button` for one file, `wuik-list-row` for lists, `wuik-tag` for names and numbers, `wuik-tooltip` on an icon-only button, `wuik-help-hint` for an explanation, `wuik-dialog` for a popup.
+8. Previews: a `wuik-viewport` with `src/viewer/viewport-fit.ts`, which fits again when a hidden section shows; never at each frame. Animated ones: one box for the whole animation (`src/viewer/animation-box.ts`, `stage-draw.ts`), the shown frame staying until the next is drawn.
+9. Texts: every string in `en.json` and `fr.json`, titles in sentence case.
+10. Tests: import the kit in tests that click inside its shadow DOM; give a stage an injectable `drawPixels` and a file widget an injectable reader; drive a select or a switch by `wuik-change`, a file button by `wuik-files-selected`.
+11. Check with real files on captures of every screen, looked at one by one: 1440, 1024 and 390 wide, dark and light, English and French, a small, a large and a long-named file and one that fails. No sideways scroll, a keyboard walk with a visible focus, baselines from the pinned Playwright image only.
+12. The kit follows no system theme by itself: an app sets `data-theme`.
