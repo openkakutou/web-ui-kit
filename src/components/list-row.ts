@@ -24,6 +24,10 @@ TEMPLATE.innerHTML = `
       color: var(--wuik-color-text);
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     button {
       appearance: none;
       display: flex;

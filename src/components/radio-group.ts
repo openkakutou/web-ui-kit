@@ -54,6 +54,10 @@ TEMPLATE.innerHTML = `
       color: var(--wuik-color-text);
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     /* The slotted <wuik-radio-option> elements are a data source only —
        the group renders its own native radios below, so the slot itself
        is never shown, only watched for slotchange. */

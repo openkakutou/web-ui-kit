@@ -1,5 +1,5 @@
 ---
-status: in_progress
+status: done
 depends_on: []
 ---
 # What the character viewer's UX pass lacked in the kit
@@ -16,5 +16,8 @@ Measured in a real browser while redoing character-viewer-web's screens (its ite
 - a `<wuik-button hidden>` stays visible, as `<wuik-spinner hidden>` does: the kit's `:host { display }` rules hide the browser's own.
 
 ## Acceptance Criteria
-- [ ] Each point is fixed in the kit, with a test and a visual snapshot, without breaking the apps that use the current version
-- [ ] The README or docs show how an app uses each new part
+- [x] Each point is fixed in the kit, with a test and a visual snapshot, without breaking the apps that use the current version
+- [x] The README or docs show how an app uses each new part
+
+## Result (2026-12-23)
+v0.24.0: every point, each with a test in a real browser (`tests/visual/ux-geometry.spec.ts`) and a snapshot; `hidden` hides every component, not only the button and the spinner. The tooltip's own clamp stays in item 031.

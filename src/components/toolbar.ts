@@ -26,6 +26,10 @@ TEMPLATE.innerHTML = `
       box-sizing: border-box;
       overflow-x: auto;
     }
+
+    :host([hidden]) {
+      display: none;
+    }
   </style>
   <slot></slot>
 `;

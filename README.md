@@ -146,6 +146,48 @@ Options are declared declaratively as `<wuik-radio-option>` children rather than
 
 See [docs/api.md](docs/api.md) for the full event/attribute contract, including how each component shows an invalid/empty input state.
 
+Loading files from a small place, showing a failed load, and a few small parts:
+
+```html
+<!-- A button that opens the file chooser (toolbar, panel) -->
+<wuik-file-button accept=".png" multiple>Add images</wuik-file-button>
+
+<!-- The drop zone: show why a load failed, then start over -->
+<wuik-file-drop-zone id="source" accept=".def"></wuik-file-drop-zone>
+
+<!-- A tag: plain text, or a button with `interactive` -->
+<wuik-tag>kfm.sff</wuik-tag>
+<wuik-tag interactive>StateDef 200</wuik-tag>
+<wuik-tag interactive disabled>kfm.cmd</wuik-tag>
+```
+
+```js
+fileButton.addEventListener("wuik-files-selected", (e) => console.log(e.detail.files, e.detail.rejected));
+
+const source = document.querySelector("#source");
+source.addEventListener("wuik-files-selected", async (e) => {
+  try {
+    await load(e.detail.files[0]);
+  } catch (error) {
+    source.setAttribute("error", `${e.detail.files[0].name} could not be loaded: ${error.message}`);
+  }
+});
+source.open(); // opens the native chooser, as a click does
+source.focus(); // puts the keyboard focus on the zone
+source.reset(); // forgets the selection, the status and the error
+```
+
+`<wuik-tabs>` tells an arrow key from an activation, so an app can decide where the focus goes:
+
+```js
+tabs.addEventListener("wuik-tab-change", (e) => {
+  const { index, panel, trigger } = e.detail; // trigger: "navigation" (arrows, Home, End) or "activation" (click, Enter, Space)
+  if (trigger === "activation") panel.focus();
+});
+```
+
+On a narrow screen, a tab strip that holds more tabs than fit fades the edge that hides some. A slotted `<wuik-dialog>` heading is drawn as a heading (any element: `<h2 slot="heading">`), level with the close button. `<wuik-app-shell>` no longer needs a `grid-template-columns` override for an empty sidebar or a long title, and `hidden` works on `<wuik-button>` and `<wuik-spinner>`.
+
 Wrap any canvas-based preview in `<wuik-viewport>` to get mouse wheel zoom, drag-to-pan, and a reset-to-fit action for free — it never reads or draws your canvas's pixels, it just applies a CSS transform around whatever you slot into it:
 
 ```html

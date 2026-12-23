@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "./tabs.ts";
 
 /**
@@ -295,6 +295,221 @@ describe("wuik-tabs + wuik-tab-panel", () => {
       const tabs = mountTabs(TWO_TABS);
       const css = hostStyleText(tabs);
       expect(css).not.toMatch(/#[0-9a-f]{3,8}/i);
+    });
+  });
+
+  describe("wuik-tab-change event: telling an arrow from an activation", () => {
+    function listenTo(tabs: HTMLElement) {
+      const listener = vi.fn();
+      tabs.addEventListener("wuik-tab-change", listener);
+      return listener;
+    }
+
+    function key(button: HTMLElement, name: string): void {
+      button.dispatchEvent(
+        new KeyboardEvent("keydown", { key: name, bubbles: true }),
+      );
+    }
+
+    it("reports an arrow key as trigger navigation, with the new index and panel", () => {
+      const tabs = mountTabs(THREE_TABS);
+      const listener = listenTo(tabs);
+      key(tabButtons(tabs)[0], "ArrowRight");
+      expect(listener).toHaveBeenCalledOnce();
+      expect(listener.mock.calls[0][0].detail).toEqual({
+        index: 1,
+        panel: tabs.querySelectorAll("wuik-tab-panel")[1],
+        trigger: "navigation",
+      });
+    });
+
+    it("reports Home and End as navigation too", () => {
+      const tabs = mountTabs(THREE_TABS);
+      const listener = listenTo(tabs);
+      key(tabButtons(tabs)[0], "End");
+      key(tabButtons(tabs)[2], "Home");
+      expect(listener.mock.calls.map((call) => call[0].detail.trigger)).toEqual(
+        ["navigation", "navigation"],
+      );
+      expect(listener.mock.calls.map((call) => call[0].detail.index)).toEqual([
+        2, 0,
+      ]);
+    });
+
+    it("reports a click, which is also what Enter and Space on a tab produce, as trigger activation", () => {
+      const tabs = mountTabs(THREE_TABS);
+      const listener = listenTo(tabs);
+      tabButtons(tabs)[2].click();
+      expect(listener).toHaveBeenCalledOnce();
+      expect(listener.mock.calls[0][0].detail.index).toBe(2);
+      expect(listener.mock.calls[0][0].detail.trigger).toBe("activation");
+    });
+
+    it("reports an activation of the already selected tab, so an app can move focus on Enter (edge case)", () => {
+      const tabs = mountTabs(THREE_TABS);
+      const listener = listenTo(tabs);
+      tabButtons(tabs)[0].click();
+      expect(listener).toHaveBeenCalledOnce();
+      expect(listener.mock.calls[0][0].detail.index).toBe(0);
+      expect(listener.mock.calls[0][0].detail.trigger).toBe("activation");
+    });
+
+    it("reports the vertical arrows as navigation and ignores the horizontal ones", () => {
+      const tabs = mountTabs(THREE_TABS);
+      tabs.setAttribute("orientation", "vertical");
+      const listener = listenTo(tabs);
+      key(tabButtons(tabs)[0], "ArrowRight");
+      expect(listener).not.toHaveBeenCalled();
+      key(tabButtons(tabs)[0], "ArrowDown");
+      expect(listener.mock.calls[0][0].detail.trigger).toBe("navigation");
+    });
+
+    it("does not fire for the initial render or for panels added later (edge case)", async () => {
+      const tabs = mountTabs(TWO_TABS);
+      const listener = listenTo(tabs);
+      const panel = document.createElement("wuik-tab-panel");
+      panel.setAttribute("label", "Third");
+      tabs.appendChild(panel);
+      await flushMicrotasks();
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it("bubbles out of the shadow tree to a listener on an ancestor", () => {
+      const tabs = mountTabs(THREE_TABS);
+      const onBody = vi.fn();
+      document.body.addEventListener("wuik-tab-change", onBody);
+      tabButtons(tabs)[1].click();
+      document.body.removeEventListener("wuik-tab-change", onBody);
+      expect(onBody).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe("scroll hint on a strip wider than its space", () => {
+    type Metrics = {
+      client: number;
+      scroll: number;
+      position: number;
+    };
+
+    function setMetrics(
+      tabs: HTMLElement,
+      vertical: boolean,
+      { client, scroll, position }: Metrics,
+    ): HTMLElement {
+      const tablist = tabs.shadowRoot?.querySelector(
+        '[role="tablist"]',
+      ) as HTMLElement;
+      const names = vertical
+        ? ["clientHeight", "scrollHeight", "scrollTop"]
+        : ["clientWidth", "scrollWidth", "scrollLeft"];
+      const values = [client, scroll, position];
+      names.forEach((name, i) => {
+        Object.defineProperty(tablist, name, {
+          value: values[i],
+          configurable: true,
+        });
+      });
+      tablist.dispatchEvent(new Event("scroll"));
+      return tablist;
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("shows nothing when every tab fits", () => {
+      const tabs = mountTabs(THREE_TABS);
+      const tablist = setMetrics(tabs, false, {
+        client: 300,
+        scroll: 300,
+        position: 0,
+      });
+      expect(tablist.classList.contains("can-scroll-start")).toBe(false);
+      expect(tablist.classList.contains("can-scroll-end")).toBe(false);
+    });
+
+    it("hints that more tabs are hidden after the visible ones, at the start of the strip", () => {
+      const tabs = mountTabs(THREE_TABS);
+      const tablist = setMetrics(tabs, false, {
+        client: 300,
+        scroll: 520,
+        position: 0,
+      });
+      expect(tablist.classList.contains("can-scroll-end")).toBe(true);
+      expect(tablist.classList.contains("can-scroll-start")).toBe(false);
+    });
+
+    it("hints on both sides in the middle of the strip, and only at the start once scrolled to the end", () => {
+      const tabs = mountTabs(THREE_TABS);
+      const middle = setMetrics(tabs, false, {
+        client: 300,
+        scroll: 520,
+        position: 100,
+      });
+      expect(middle.classList.contains("can-scroll-start")).toBe(true);
+      expect(middle.classList.contains("can-scroll-end")).toBe(true);
+      const end = setMetrics(tabs, false, {
+        client: 300,
+        scroll: 520,
+        position: 220,
+      });
+      expect(end.classList.contains("can-scroll-start")).toBe(true);
+      expect(end.classList.contains("can-scroll-end")).toBe(false);
+    });
+
+    it("ignores a sub-pixel remainder at the end (edge case)", () => {
+      const tabs = mountTabs(THREE_TABS);
+      const tablist = setMetrics(tabs, false, {
+        client: 300,
+        scroll: 520,
+        position: 219.5,
+      });
+      expect(tablist.classList.contains("can-scroll-end")).toBe(false);
+    });
+
+    it("measures the height, not the width, in vertical orientation", () => {
+      const tabs = mountTabs(THREE_TABS);
+      tabs.setAttribute("orientation", "vertical");
+      const tablist = setMetrics(tabs, true, {
+        client: 100,
+        scroll: 240,
+        position: 0,
+      });
+      expect(tablist.classList.contains("can-scroll-end")).toBe(true);
+    });
+
+    it("re-measures when the strip is resized", () => {
+      let notify: () => void = () => {};
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(callback: () => void) {
+            notify = callback;
+          }
+          observe() {}
+          disconnect() {}
+        },
+      );
+      const tabs = mountTabs(THREE_TABS);
+      const tablist = tabs.shadowRoot?.querySelector(
+        '[role="tablist"]',
+      ) as HTMLElement;
+      for (const [name, value] of [
+        ["clientWidth", 300],
+        ["scrollWidth", 520],
+        ["scrollLeft", 0],
+      ] as const) {
+        Object.defineProperty(tablist, name, { value, configurable: true });
+      }
+      notify();
+      expect(tablist.classList.contains("can-scroll-end")).toBe(true);
+    });
+
+    it("fades the strip's edges through a mask built from tokens only", () => {
+      const css = hostStyleText(mountTabs(THREE_TABS));
+      expect(css).toMatch(/\.can-scroll-end[^{]*{[^}]*mask-image/);
+      expect(css).toMatch(/\.can-scroll-start[^{]*{[^}]*mask-image/);
+      expect(css).toMatch(/mask-image:[^;]*var\(--wuik-space-5\)/);
     });
   });
 });

@@ -33,6 +33,10 @@ TEMPLATE.innerHTML = `
          theme. Nothing to redeclare here. */
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     select {
       min-width: 6rem;
       max-width: 12rem;

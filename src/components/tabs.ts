@@ -13,7 +13,19 @@
  * visually and behaviorally — see
  * `.vibe/decisions/020-tabs-vertical-orientation-and-baseline-shift-avoidance.md`.
  * Home/End are orientation-independent in both modes.
+ *
+ * Every selection the user makes emits a bubbling `wuik-tab-change` event (a name of its own: `wuik-change` from a slider inside a panel bubbles too),
+ * `detail: { index, panel, trigger }`. `trigger` is `"navigation"` for the
+ * arrow keys, Home and End (the selection follows focus, so an app usually
+ * leaves focus on the strip) and `"activation"` for a click, Enter or Space
+ * (an app may move focus into the panel). An activation of the already
+ * selected tab is reported too. Nothing is emitted for the initial render.
+ *
+ * When the strip holds more tabs than fit, the edge that hides tabs fades out
+ * (a mask, so it works over any background) until it is scrolled to the end.
  */
+
+type ChangeTrigger = "navigation" | "activation";
 
 let nextPanelId = 0;
 
@@ -43,11 +55,50 @@ TEMPLATE.innerHTML = `
       color: var(--wuik-color-text);
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     [role="tablist"] {
       display: flex;
       gap: var(--wuik-space-1);
       overflow-x: auto;
       border-bottom: 1px solid var(--wuik-color-border);
+    }
+
+    [role="tablist"] {
+      --wuik-tabs-fade-direction: to right;
+    }
+
+    :host([orientation="vertical"]) [role="tablist"] {
+      --wuik-tabs-fade-direction: to bottom;
+    }
+
+    /* Only the alpha of a mask counts, so any opaque token will do. */
+    [role="tablist"].can-scroll-end {
+      mask-image: linear-gradient(
+        var(--wuik-tabs-fade-direction),
+        var(--wuik-color-text) calc(100% - var(--wuik-space-5)),
+        transparent
+      );
+    }
+
+    [role="tablist"].can-scroll-start {
+      mask-image: linear-gradient(
+        var(--wuik-tabs-fade-direction),
+        transparent,
+        var(--wuik-color-text) var(--wuik-space-5)
+      );
+    }
+
+    [role="tablist"].can-scroll-start.can-scroll-end {
+      mask-image: linear-gradient(
+        var(--wuik-tabs-fade-direction),
+        transparent,
+        var(--wuik-color-text) var(--wuik-space-5),
+        var(--wuik-color-text) calc(100% - var(--wuik-space-5)),
+        transparent
+      );
     }
 
     :host([orientation="vertical"]) [role="tablist"] {
@@ -110,6 +161,7 @@ export class WuikTabsElement extends HTMLElement {
   #panels: WuikTabPanelElement[] = [];
   #tabButtons: HTMLButtonElement[] = [];
   #selectedIndex = 0;
+  #resizeObserver: ResizeObserver | undefined;
 
   constructor() {
     super();
@@ -120,15 +172,26 @@ export class WuikTabsElement extends HTMLElement {
     this.#slot.addEventListener("slotchange", this.#handleSlotChange);
     this.#tablist.addEventListener("keydown", this.#handleKeydown);
     this.#tablist.addEventListener("click", this.#handleClick);
+    this.#tablist.addEventListener("scroll", this.#updateScrollHint);
   }
 
   connectedCallback(): void {
     this.#syncOrientationAria();
     this.#handleSlotChange();
+    if (typeof ResizeObserver === "function") {
+      this.#resizeObserver = new ResizeObserver(this.#updateScrollHint);
+      this.#resizeObserver.observe(this.#tablist);
+    }
+  }
+
+  disconnectedCallback(): void {
+    this.#resizeObserver?.disconnect();
+    this.#resizeObserver = undefined;
   }
 
   attributeChangedCallback(): void {
     this.#syncOrientationAria();
+    this.#updateScrollHint();
   }
 
   /**
@@ -182,6 +245,30 @@ export class WuikTabsElement extends HTMLElement {
     });
 
     this.#render();
+    this.#updateScrollHint();
+  };
+
+  /**
+   * Marks the strip's start and/or end as hiding tabs. A remainder under one
+   * pixel counts as reached. shortcut: measured left-to-right only, an
+   * right-to-left page would fade the wrong edge; revisit with RTL support.
+   */
+  readonly #updateScrollHint = (): void => {
+    const vertical = this.#isVertical();
+    const visible = vertical
+      ? this.#tablist.clientHeight
+      : this.#tablist.clientWidth;
+    const total = vertical
+      ? this.#tablist.scrollHeight
+      : this.#tablist.scrollWidth;
+    const position = vertical
+      ? this.#tablist.scrollTop
+      : this.#tablist.scrollLeft;
+    this.#tablist.classList.toggle("can-scroll-start", position > 1);
+    this.#tablist.classList.toggle(
+      "can-scroll-end",
+      position + visible < total - 1,
+    );
   };
 
   readonly #handleKeydown = (event: Event): void => {
@@ -194,34 +281,34 @@ export class WuikTabsElement extends HTMLElement {
     switch (keyboardEvent.key) {
       case "ArrowRight":
         if (!vertical) {
-          this.#selectIndex(this.#selectedIndex + 1);
+          this.#selectIndex(this.#selectedIndex + 1, "navigation");
           keyboardEvent.preventDefault();
         }
         break;
       case "ArrowLeft":
         if (!vertical) {
-          this.#selectIndex(this.#selectedIndex - 1);
+          this.#selectIndex(this.#selectedIndex - 1, "navigation");
           keyboardEvent.preventDefault();
         }
         break;
       case "ArrowDown":
         if (vertical) {
-          this.#selectIndex(this.#selectedIndex + 1);
+          this.#selectIndex(this.#selectedIndex + 1, "navigation");
           keyboardEvent.preventDefault();
         }
         break;
       case "ArrowUp":
         if (vertical) {
-          this.#selectIndex(this.#selectedIndex - 1);
+          this.#selectIndex(this.#selectedIndex - 1, "navigation");
           keyboardEvent.preventDefault();
         }
         break;
       case "Home":
-        this.#selectIndex(0);
+        this.#selectIndex(0, "navigation");
         keyboardEvent.preventDefault();
         break;
       case "End":
-        this.#selectIndex(this.#panels.length - 1);
+        this.#selectIndex(this.#panels.length - 1, "navigation");
         keyboardEvent.preventDefault();
         break;
       default:
@@ -236,11 +323,11 @@ export class WuikTabsElement extends HTMLElement {
     }
     const index = this.#tabButtons.indexOf(button as HTMLButtonElement);
     if (index !== -1) {
-      this.#selectIndex(index);
+      this.#selectIndex(index, "activation");
     }
   };
 
-  #selectIndex(rawIndex: number): void {
+  #selectIndex(rawIndex: number, trigger: ChangeTrigger): void {
     const length = this.#panels.length;
     if (length === 0) {
       return;
@@ -259,6 +346,14 @@ export class WuikTabsElement extends HTMLElement {
     if (shouldFollowFocus) {
       this.#tabButtons[newIndex]?.focus();
     }
+
+    this.dispatchEvent(
+      new CustomEvent("wuik-tab-change", {
+        detail: { index: newIndex, panel: this.#panels[newIndex], trigger },
+        bubbles: true,
+        composed: true,
+      }),
+    );
   }
 
   #render(): void {

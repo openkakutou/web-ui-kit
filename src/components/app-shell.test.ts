@@ -125,4 +125,29 @@ describe("wuik-app-shell", () => {
       }
     });
   });
+
+  describe("a long toolbar title or a wide main area never widens the shell (verified structurally; measured in a real browser by tests/visual/ux-geometry.spec.ts)", () => {
+    it("lets the main column shrink below its content in the side-by-side layout", () => {
+      const css = hostStyleText(document.createElement("wuik-app-shell"));
+      expect(css).toMatch(/grid-template-columns:\s*auto minmax\(0, 1fr\)/);
+    });
+
+    it("lets the single column shrink below its content in the stacked layout", () => {
+      const css = hostStyleText(document.createElement("wuik-app-shell"));
+      const stacked = css.slice(css.indexOf("@media"));
+      expect(stacked).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\)/);
+    });
+
+    it("lets the toolbar and sidebar regions shrink below their content", () => {
+      const css = hostStyleText(document.createElement("wuik-app-shell"));
+      for (const name of ["toolbar", "sidebar"]) {
+        const rule = css
+          .split("}")
+          .find(
+            (r) => r.includes(`slot[name="${name}"]`) && !r.includes("empty"),
+          );
+        expect(rule, `slot[name="${name}"] rule`).toMatch(/min-width:\s*0/);
+      }
+    });
+  });
 });

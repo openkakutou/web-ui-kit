@@ -9,11 +9,19 @@
  * screen-reader user knows what the hint is about. The popover is described
  * to the button with `aria-describedby` inside one shadow root, so the
  * reference resolves.
+ *
+ * The popover is centred under the button; when that would put it outside
+ * the viewport (a hint near an edge of a narrow screen) it is shifted back
+ * inside, keeping a small gap to the edge. It is measured each time it opens.
  */
 
 import { onLocaleChange, t } from "../i18n/i18n.ts";
 
 let nextHintId = 0;
+
+// shortcut: a fixed gap in px (--wuik-space-2 at the default root size), since
+// a token cannot be measured in script; align it if that token ever changes.
+const VIEWPORT_GAP_PX = 8;
 
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
@@ -24,6 +32,10 @@ TEMPLATE.innerHTML = `
       font-family: var(--wuik-font-family-base);
       font-size: var(--wuik-font-size-sm);
       vertical-align: middle;
+    }
+
+    :host([hidden]) {
+      display: none;
     }
 
     button {
@@ -57,7 +69,7 @@ TEMPLATE.innerHTML = `
       position: absolute;
       left: 50%;
       top: calc(100% + var(--wuik-space-1));
-      transform: translateX(-50%);
+      transform: translateX(calc(-50% + var(--wuik-hint-shift, 0px)));
       z-index: 1000;
       width: 16rem;
       max-width: 80vw;
@@ -135,13 +147,30 @@ export class WuikHelpHintElement extends HTMLElement {
 
   #sync(): void {
     const visible = this.#pinned || this.#transient;
+    const wasVisible = !this.#pop.hidden;
     this.#pop.hidden = !visible;
+    if (visible && !wasVisible) {
+      this.#keepInViewport();
+    }
     this.#button.setAttribute("aria-expanded", String(this.#pinned));
     if (this.#pinned) {
       document.addEventListener("click", this.#handleOutsideClick, true);
     } else {
       document.removeEventListener("click", this.#handleOutsideClick, true);
     }
+  }
+
+  #keepInViewport(): void {
+    this.#pop.style.setProperty("--wuik-hint-shift", "0px");
+    const rect = this.#pop.getBoundingClientRect();
+    const rightLimit = document.documentElement.clientWidth - VIEWPORT_GAP_PX;
+    let shift = 0;
+    if (rect.left < VIEWPORT_GAP_PX) {
+      shift = VIEWPORT_GAP_PX - rect.left;
+    } else if (rect.right > rightLimit) {
+      shift = rightLimit - rect.right;
+    }
+    this.#pop.style.setProperty("--wuik-hint-shift", `${shift}px`);
   }
 
   readonly #handleClick = (): void => {

@@ -44,6 +44,10 @@ TEMPLATE.innerHTML = `
       font-size: var(--wuik-font-size-base);
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     button {
       font: inherit;
       font-weight: var(--wuik-font-weight-medium);
@@ -233,8 +237,9 @@ export class WuikButtonElement extends HTMLElement {
   }
 
   #syncEmptyState(): void {
+    // flatten: a wrapper component may pass its own <slot> through.
     const hasSlottedContent = this.#slot
-      .assignedNodes()
+      .assignedNodes({ flatten: true })
       .some((node) => (node.textContent ?? "").trim().length > 0);
     const hasAccessibleLabel =
       this.hasAttribute("aria-label") || this.hasAttribute("aria-labelledby");

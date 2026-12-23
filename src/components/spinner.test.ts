@@ -125,4 +125,11 @@ describe("wuik-spinner", () => {
       expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)/);
     });
   });
+
+  describe("hidden attribute (verified structurally — see decision 006)", () => {
+    it("hides the host: its own display rule must not beat the browser's [hidden] rule", () => {
+      const css = hostStyleText(mountSpinner());
+      expect(css).toMatch(/:host\(\[hidden\]\)\s*{[^}]*display:\s*none/);
+    });
+  });
 });

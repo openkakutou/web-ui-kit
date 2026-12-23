@@ -237,4 +237,11 @@ describe("wuik-button", () => {
     await Promise.resolve();
     expect(nativeButton(host).getAttribute("aria-label")).toBe("A");
   });
+
+  describe("hidden attribute (verified structurally — see decision 006)", () => {
+    it("hides the host: its own display rule must not beat the browser's [hidden] rule", () => {
+      const css = hostStyleText(mountButton("Save"));
+      expect(css).toMatch(/:host\(\[hidden\]\)\s*{[^}]*display:\s*none/);
+    });
+  });
 });

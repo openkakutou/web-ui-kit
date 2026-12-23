@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `<wuik-file-drop-zone>` shows an evident "Choose files" (or "Choose a folder") action, and has `open()`, `focus()` and `reset()` methods. The new `error` attribute shows a message and the error look in place of the green accepted state, for a selection the app could not load. FR/EN strings included.
+- `<wuik-file-button>` is a button that opens the file chooser (`accept`, one or several files) for a toolbar or a panel; `wuik-files-selected` carries the accepted `files` and the `rejected` ones.
+- `<wuik-tag>` is a small label for file names or state numbers: plain text, or a real button with `interactive`, with a `disabled` state that does not rely on colour alone.
+- `<wuik-tabs>` emits `wuik-tab-change` with `{ index, panel, trigger }`, where `trigger` is `"navigation"` (arrow keys, Home, End) or `"activation"` (click, Enter, Space), so an app can decide where the focus goes. A tab strip wider than its space fades the edge that hides tabs.
+
+### Changed
+
+- `<wuik-dialog>` draws its slotted heading as a heading (large, bold, no margin) whatever element it is, level with the close button; the header row is now as tall as the close button.
+- `<wuik-app-shell>` columns and regions can shrink below their content (`minmax(0, 1fr)`), so a long toolbar title no longer pushes the page sideways on a narrow screen; apps can drop their `grid-template-columns` override.
+- `<wuik-file-drop-zone>` now shows its action button, so its default look is taller by one button row.
+
+### Fixed
+
+- `<wuik-help-hint>`'s popover stays inside the viewport (8px gap) instead of starting off the screen edge.
+- The `hidden` attribute hides every component: the kit's own `display` rule no longer beats the browser's. Apps can drop their `wuik-button[hidden]` and `wuik-spinner[hidden]` rules.
+- `<wuik-file-drop-zone>` no longer stays green above the error of a failed load.
+
 ## [0.23.1] - 2026-11-09
 
 ### Fixed

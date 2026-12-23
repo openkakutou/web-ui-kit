@@ -44,6 +44,8 @@
     "selected": "Sélectionné : {{names}}",
     "folderPrompt": "Déposez un dossier ici, ou cliquez pour en choisir un",
     "folderSelected": "Dossier sélectionné : {{name}} — fichiers : {{count}}",
+    "choose": "Choisir des fichiers",
+    "chooseFolder": "Choisir un dossier",
     "folderUnreadable": "Impossible de lire ce dossier"
   }
 }

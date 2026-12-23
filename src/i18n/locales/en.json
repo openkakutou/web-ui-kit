@@ -44,6 +44,8 @@
     "selected": "Selected: {{names}}",
     "folderPrompt": "Drop a folder here, or click to choose one",
     "folderSelected": "Folder selected: {{name}} — files: {{count}}",
+    "choose": "Choose files",
+    "chooseFolder": "Choose a folder",
     "folderUnreadable": "Could not read this folder"
   }
 }

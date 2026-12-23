@@ -55,6 +55,10 @@ TEMPLATE.innerHTML = `
       background: var(--wuik-color-surface);
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     .stage {
       position: relative;
       width: 100%;

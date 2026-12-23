@@ -23,6 +23,10 @@ TEMPLATE.innerHTML = `
       box-sizing: border-box;
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     .header {
       display: none;
       padding-bottom: var(--wuik-space-2);

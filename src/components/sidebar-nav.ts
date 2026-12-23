@@ -40,6 +40,10 @@ NAV_TEMPLATE.innerHTML = `
       font-size: var(--wuik-font-size-base);
       color: var(--wuik-color-text);
     }
+
+    :host([hidden]) {
+      display: none;
+    }
   </style>
   <nav><slot></slot></nav>
 `;
@@ -139,6 +143,10 @@ GROUP_TEMPLATE.innerHTML = `
       margin-top: var(--wuik-space-3);
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     .title {
       padding: var(--wuik-space-2) var(--wuik-space-3);
       font-size: var(--wuik-font-size-xs);
@@ -209,6 +217,10 @@ ITEM_TEMPLATE.innerHTML = `
   <style>
     :host {
       display: block;
+    }
+
+    :host([hidden]) {
+      display: none;
     }
 
     button {

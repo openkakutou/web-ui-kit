@@ -27,6 +27,10 @@ TOAST_TEMPLATE.innerHTML = `
       color: var(--wuik-color-text);
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     .toast {
       display: flex;
       align-items: flex-start;

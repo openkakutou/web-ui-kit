@@ -41,6 +41,10 @@ TEMPLATE.innerHTML = `
       color: var(--wuik-color-text);
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     .zone {
       display: flex;
       flex-direction: column;
@@ -73,7 +77,8 @@ TEMPLATE.innerHTML = `
       background: color-mix(in srgb, var(--wuik-color-success) 8%, var(--wuik-color-bg));
     }
 
-    .zone.is-rejected {
+    .zone.is-rejected,
+    .zone.is-error {
       border-color: var(--wuik-color-error);
       background: color-mix(in srgb, var(--wuik-color-error) 8%, var(--wuik-color-bg));
     }
@@ -88,6 +93,25 @@ TEMPLATE.innerHTML = `
       color: var(--wuik-color-text-muted);
     }
 
+    /* A look-alike of a button, not a second control: the zone itself stays
+       the only focusable, interactive element. */
+    .action {
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--wuik-control-height);
+      padding: 0 var(--wuik-space-4);
+      box-sizing: border-box;
+      border: var(--wuik-border-width) solid var(--wuik-color-border-control);
+      border-radius: var(--wuik-radius-button);
+      background: var(--wuik-color-surface-raised);
+      color: var(--wuik-color-text);
+      font-weight: var(--wuik-font-weight-medium);
+    }
+
+    .zone:hover .action {
+      background: color-mix(in srgb, var(--wuik-color-surface-raised) 85%, var(--wuik-color-text));
+    }
+
     .status {
       min-height: 1.2em;
     }
@@ -98,6 +122,7 @@ TEMPLATE.innerHTML = `
   </style>
   <div class="zone" role="button" tabindex="0">
     <span class="prompt"><slot><span class="default-prompt"></span></slot></span>
+    <span class="action" aria-hidden="true"></span>
     <span class="status" role="status" aria-live="polite"></span>
   </div>
   <input type="file" tabindex="-1" />
@@ -105,13 +130,14 @@ TEMPLATE.innerHTML = `
 
 export class WuikFileDropZoneElement extends HTMLElement {
   static get observedAttributes(): string[] {
-    return ["disabled", "directory"];
+    return ["disabled", "directory", "error"];
   }
 
   readonly #zone: HTMLElement;
   readonly #status: HTMLElement;
   readonly #input: HTMLInputElement;
   readonly #defaultPrompt: HTMLElement;
+  readonly #action: HTMLElement;
   #unsubscribeLocaleChange: (() => void) | undefined;
   #lastResult: { accepted: string[]; rejected: string[] } | undefined;
   #lastFolder: { name: string; count: number } | undefined;
@@ -129,6 +155,8 @@ export class WuikFileDropZoneElement extends HTMLElement {
     this.#defaultPrompt = shadow.querySelector(
       ".default-prompt",
     ) as HTMLElement;
+
+    this.#action = shadow.querySelector(".action") as HTMLElement;
 
     this.#zone.addEventListener("click", this.#handleOpen);
     this.#zone.addEventListener("keydown", this.#handleKeydown);
@@ -168,10 +196,18 @@ export class WuikFileDropZoneElement extends HTMLElement {
           "fileDropZone.prompt",
           "Drag and drop files here, or click to browse",
         );
+    this.#action.textContent = this.hasAttribute("directory")
+      ? t("fileDropZone.chooseFolder", "Choose a folder")
+      : t("fileDropZone.choose", "Choose files");
     this.#renderStatus();
   }
 
   #renderStatus(): void {
+    const error = this.getAttribute("error") ?? "";
+    if (error !== "") {
+      this.#status.textContent = error;
+      return;
+    }
     if (this.#folderUnreadable) {
       this.#status.textContent = t(
         "fileDropZone.folderUnreadable",
@@ -219,7 +255,47 @@ export class WuikFileDropZoneElement extends HTMLElement {
     } else if (name === "directory") {
       this.#input.webkitdirectory = this.hasAttribute("directory");
       this.#renderStatic();
+    } else if (name === "error") {
+      this.#syncError();
     }
+  }
+
+  /** Opens the native file picker, as a click on the zone does. */
+  open(): void {
+    if (this.hasAttribute("disabled")) {
+      return;
+    }
+    this.#input.click();
+  }
+
+  /** Puts keyboard focus on the zone, the element that takes Enter and Space. */
+  focus(options?: FocusOptions): void {
+    this.#zone.focus(options);
+  }
+
+  /**
+   * Forgets the last selection, its status line and the `error` attribute, and
+   * clears the native input so choosing the same file again fires a change.
+   */
+  reset(): void {
+    this.#zone.classList.remove("is-accepted", "is-rejected");
+    this.#lastResult = undefined;
+    this.#lastFolder = undefined;
+    this.#folderUnreadable = false;
+    this.#input.value = "";
+    this.removeAttribute("error");
+    this.#renderStatus();
+  }
+
+  #syncError(): void {
+    const hasError = (this.getAttribute("error") ?? "") !== "";
+    this.#zone.classList.toggle("is-error", hasError);
+    if (hasError) {
+      this.#zone.setAttribute("aria-invalid", "true");
+    } else {
+      this.#zone.removeAttribute("aria-invalid");
+    }
+    this.#renderStatus();
   }
 
   #syncDisabled(): void {
@@ -231,10 +307,7 @@ export class WuikFileDropZoneElement extends HTMLElement {
   }
 
   readonly #handleOpen = (): void => {
-    if (this.hasAttribute("disabled")) {
-      return;
-    }
-    this.#input.click();
+    this.open();
   };
 
   readonly #handleKeydown = (event: Event): void => {

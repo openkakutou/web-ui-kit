@@ -5,6 +5,9 @@ import "../src/components/tabs.ts";
 import "../src/components/text-input.ts";
 import "../src/components/app-shell.ts";
 import "../src/components/file-drop-zone.ts";
+import "../src/components/file-button.ts";
+import "../src/components/tag.ts";
+import "../src/components/spinner.ts";
 import "../src/components/radio-group.ts";
 import "../src/components/slider.ts";
 import "../src/components/color-picker.ts";
@@ -461,3 +464,98 @@ app.insertAdjacentHTML(
   </div>
 `,
 );
+
+// Appended last, like every section above (see .vibe/decisions/020): the UX
+// pass of backlog item 037, one section per fixed behaviour.
+app.insertAdjacentHTML(
+  "beforeend",
+  `
+  <h2>File drop-zone: action and error state</h2>
+  <div id="section-drop-zone-states" style="display: flex; flex-direction: column; gap: 16px; max-width: 400px;">
+    <wuik-file-drop-zone id="drop-zone-action"></wuik-file-drop-zone>
+    <wuik-file-drop-zone id="drop-zone-folder-action" directory></wuik-file-drop-zone>
+    <!-- A file was accepted, then loading it failed: the error must win over the green state. -->
+    <wuik-file-drop-zone id="drop-zone-error" error="kfm.def could not be loaded: no sprite file"></wuik-file-drop-zone>
+  </div>
+
+  <h2>File button</h2>
+  <div id="section-file-button" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; max-width: 420px;">
+    <wuik-file-button id="file-button-default" accept=".png,.jpg">Add an image</wuik-file-button>
+    <wuik-file-button id="file-button-multiple" variant="primary" multiple>Add files</wuik-file-button>
+    <wuik-file-button id="file-button-disabled" disabled>Add files</wuik-file-button>
+  </div>
+
+  <h2>Help hint near the edge of the screen</h2>
+  <div id="section-help-hint-edge" style="height: 150px; display: flex; justify-content: space-between; align-items: flex-start;">
+    <wuik-help-hint id="hint-edge-left" label="Help: StateDef">A StateDef describes what the character does in one state. It stays inside the screen even this close to the left edge.</wuik-help-hint>
+    <wuik-help-hint id="hint-edge-right" label="Help: Clsn">Clsn boxes are the hit and hurt rectangles of a sprite. It stays inside the screen even this close to the right edge.</wuik-help-hint>
+  </div>
+
+  <h2>Dialog heading</h2>
+  <div id="section-dialog-heading">
+    <wuik-dialog id="dialog-h3">
+      <h3 slot="heading">Leave this character?</h3>
+      <p>Your changes have not been exported.</p>
+    </wuik-dialog>
+  </div>
+
+  <h2>Tabs that scroll</h2>
+  <div id="section-tabs-overflow" style="display: flex; gap: 24px; align-items: flex-start; max-width: 540px;">
+    <wuik-tabs id="tabs-overflow-horizontal" style="width: 320px;">
+      <wuik-tab-panel label="Identity">Identity</wuik-tab-panel>
+      <wuik-tab-panel label="Sprites">Sprites</wuik-tab-panel>
+      <wuik-tab-panel label="Animations">Animations</wuik-tab-panel>
+      <wuik-tab-panel label="States">States</wuik-tab-panel>
+      <wuik-tab-panel label="Commands">Commands</wuik-tab-panel>
+      <wuik-tab-panel label="Sounds">Sounds</wuik-tab-panel>
+      <wuik-tab-panel label="Palettes">Palettes</wuik-tab-panel>
+    </wuik-tabs>
+    <wuik-tabs id="tabs-overflow-vertical" orientation="vertical" style="display: flex; flex-direction: column; height: 130px; width: 160px;">
+      <wuik-tab-panel label="Identity">Identity</wuik-tab-panel>
+      <wuik-tab-panel label="Sprites">Sprites</wuik-tab-panel>
+      <wuik-tab-panel label="Animations">Animations</wuik-tab-panel>
+      <wuik-tab-panel label="States">States</wuik-tab-panel>
+      <wuik-tab-panel label="Commands">Commands</wuik-tab-panel>
+      <wuik-tab-panel label="Sounds">Sounds</wuik-tab-panel>
+    </wuik-tabs>
+  </div>
+
+  <h2>Tags</h2>
+  <div id="section-tags" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; max-width: 520px;">
+    <wuik-tag>kfm.sff</wuik-tag>
+    <wuik-tag>StateDef 200</wuik-tag>
+    <wuik-tag disabled>kfm.snd</wuik-tag>
+    <wuik-tag id="tag-clickable" interactive>kfm.air</wuik-tag>
+    <wuik-tag interactive disabled>kfm.cmd</wuik-tag>
+  </div>
+
+  <h2>App shell with an empty sidebar and a long title</h2>
+  <div id="section-app-shell-empty-sidebar" style="width: 390px; height: 150px; border: 1px dashed gray;">
+    <wuik-app-shell id="shell-long-title">
+      <wuik-toolbar slot="toolbar">
+        <strong style="white-space: nowrap;">A very long character name that must never push the page sideways</strong>
+      </wuik-toolbar>
+      <p id="shell-long-title-main">Main content</p>
+    </wuik-app-shell>
+  </div>
+
+  <h2>The hidden attribute</h2>
+  <div id="section-hidden" style="display: flex; gap: 12px; align-items: center; max-width: 420px;">
+    <wuik-button variant="secondary">Visible button</wuik-button>
+    <wuik-button id="hidden-button" hidden>Hidden button</wuik-button>
+    <wuik-spinner id="hidden-spinner" hidden label="Hidden spinner"></wuik-spinner>
+    <wuik-file-button id="hidden-file-button" hidden>Hidden file button</wuik-file-button>
+    <wuik-tag id="hidden-tag" hidden>hidden tag</wuik-tag>
+    <wuik-spinner label="Visible spinner"></wuik-spinner>
+  </div>
+`,
+);
+
+// A file is accepted, then loading it fails: the zone must show the error,
+// not stay green.
+const failedZone = document.querySelector("#drop-zone-error");
+const acceptedDrop = new Event("drop", { bubbles: true, cancelable: true });
+Object.defineProperty(acceptedDrop, "dataTransfer", {
+  value: { files: [new File(["x"], "kfm.sff")] },
+});
+failedZone.shadowRoot.querySelector(".zone").dispatchEvent(acceptedDrop);

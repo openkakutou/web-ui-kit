@@ -19,7 +19,10 @@
  *
  * The built-in close button is last in DOM/tab order (so a dialog's real
  * content is reached before it), visually pinned to its conventional
- * top-right spot via absolute positioning within `.content`.
+ * top-right spot via absolute positioning within `.content`, on the same
+ * horizontal axis as the heading (the header row is as tall as the button).
+ * A slotted `heading` is drawn as a heading (large, bold, no margin) whatever
+ * element it is, so an app needs no CSS for it.
  */
 
 import { onLocaleChange, t } from "../i18n/i18n.ts";
@@ -65,10 +68,23 @@ TEMPLATE.innerHTML = `
       padding: var(--wuik-space-4);
     }
 
+    /* As tall as the close button, so the heading and the button share one
+       horizontal axis. */
     .header {
+      display: flex;
+      align-items: center;
+      min-height: var(--wuik-space-7);
       padding-right: var(--wuik-space-7);
       margin-bottom: var(--wuik-space-3);
       font-weight: var(--wuik-font-weight-medium);
+    }
+
+    ::slotted([slot="heading"]) {
+      margin: 0;
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font-size: var(--wuik-font-size-lg);
+      font-weight: var(--wuik-font-weight-bold);
     }
 
     .body {
@@ -78,7 +94,7 @@ TEMPLATE.innerHTML = `
 
     .close {
       position: absolute;
-      top: var(--wuik-space-2);
+      top: var(--wuik-space-4);
       right: var(--wuik-space-2);
       min-width: var(--wuik-space-7);
       min-height: var(--wuik-space-7);

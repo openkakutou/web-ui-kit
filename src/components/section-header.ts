@@ -22,6 +22,10 @@ TEMPLATE.innerHTML = `
       color: var(--wuik-color-text);
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     .card {
       display: flex;
       align-items: flex-start;

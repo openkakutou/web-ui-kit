@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "../tokens/index.css";
 import "./help-hint.ts";
 
@@ -73,5 +73,75 @@ describe("wuik-help-hint", () => {
     button(host).click();
     host.click();
     expect(pop(host).hidden).toBe(false);
+  });
+
+  describe("staying inside the viewport", () => {
+    const shiftOf = (host: Element) =>
+      pop(host).style.getPropertyValue("--wuik-hint-shift");
+
+    function stubPopoverEdges(host: Element, left: number, right: number) {
+      vi.spyOn(pop(host), "getBoundingClientRect").mockReturnValue({
+        left,
+        right,
+        top: 0,
+        bottom: 0,
+        width: right - left,
+        height: 0,
+        x: left,
+        y: 0,
+        toJSON: () => ({}),
+      });
+    }
+
+    function stubViewportWidth(width: number) {
+      vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(
+        width,
+      );
+    }
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("shifts a popover that starts left of the viewport back in, leaving an 8px gap", () => {
+      stubViewportWidth(390);
+      const host = mountHint();
+      stubPopoverEdges(host, -22, 234);
+      button(host).click();
+      expect(shiftOf(host)).toBe("30px");
+    });
+
+    it("shifts a popover that ends right of the viewport back in, leaving an 8px gap", () => {
+      stubViewportWidth(390);
+      const host = mountHint();
+      stubPopoverEdges(host, 154, 410);
+      button(host).click();
+      expect(shiftOf(host)).toBe("-28px");
+    });
+
+    it("does not move a popover that already fits (edge case)", () => {
+      stubViewportWidth(390);
+      const host = mountHint();
+      stubPopoverEdges(host, 40, 296);
+      button(host).click();
+      expect(shiftOf(host)).toBe("0px");
+    });
+
+    it("measures again each time it opens, from its centred position", () => {
+      stubViewportWidth(390);
+      const host = mountHint();
+      stubPopoverEdges(host, -22, 234);
+      button(host).click();
+      stubPopoverEdges(host, 40, 296);
+      button(host).click();
+      button(host).click();
+      expect(shiftOf(host)).toBe("0px");
+    });
+
+    it("applies the shift through the popover's transform", () => {
+      const style = mountHint().shadowRoot?.querySelector("style")
+        ?.textContent as string;
+      expect(style).toContain("var(--wuik-hint-shift, 0px)");
+    });
   });
 });

@@ -342,3 +342,128 @@ describe("wuik-file-drop-zone — selection status and localization", () => {
     });
   });
 });
+
+describe("wuik-file-drop-zone — visible action, open/focus/reset and error state", () => {
+  function parts(zone: Element) {
+    const root = zone.shadowRoot as ShadowRoot;
+    return {
+      zoneButton: root.querySelector('[role="button"]') as HTMLElement,
+      input: root.querySelector('input[type="file"]') as HTMLInputElement,
+      action: root.querySelector(".action") as HTMLElement,
+      status: root.querySelector('[role="status"]') as HTMLElement,
+    };
+  }
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.restoreAllMocks();
+  });
+
+  it("shows a visible choose-files action that the keyboard and screen readers reach through the zone only", () => {
+    const { action, zoneButton } = parts(mountDropZone());
+    expect(action.textContent).toBe("Choose files");
+    expect(action.getAttribute("aria-hidden")).toBe("true");
+    expect(zoneButton.querySelectorAll("button, [tabindex]")).toHaveLength(0);
+  });
+
+  it("names the action after a folder in directory mode", () => {
+    const { action } = parts(mountDropZone({ directory: "" }));
+    expect(action.textContent).toBe("Choose a folder");
+  });
+
+  it("opens the file picker from open()", () => {
+    const zone = mountDropZone() as HTMLElement & { open(): void };
+    const { input } = parts(zone);
+    const clickSpy = vi.spyOn(input, "click");
+    zone.open();
+    expect(clickSpy).toHaveBeenCalledOnce();
+  });
+
+  it("does not open the file picker from open() while disabled (error path)", () => {
+    const zone = mountDropZone({ disabled: "" }) as HTMLElement & {
+      open(): void;
+    };
+    const { input } = parts(zone);
+    const clickSpy = vi.spyOn(input, "click");
+    zone.open();
+    expect(clickSpy).not.toHaveBeenCalled();
+  });
+
+  it("moves keyboard focus to the zone from focus()", () => {
+    const zone = mountDropZone();
+    const { zoneButton } = parts(zone);
+    zone.focus();
+    expect(zone.shadowRoot?.activeElement).toBe(zoneButton);
+  });
+
+  it("forgets the selection, the status and the error from reset(), so the same file can be chosen again", () => {
+    const zone = mountDropZone({
+      error: "Could not load kfm.sff",
+    }) as HTMLElement & {
+      reset(): void;
+    };
+    const { zoneButton, status, input } = parts(zone);
+    dispatchDrop(zone, [makeFile("kfm.sff", "application/octet-stream")]);
+    const valueSetter = vi.fn();
+    Object.defineProperty(input, "value", { set: valueSetter, get: () => "" });
+
+    zone.reset();
+
+    expect(status.textContent).toBe("");
+    expect(zoneButton.classList.contains("is-accepted")).toBe(false);
+    expect(zoneButton.classList.contains("is-error")).toBe(false);
+    expect(zone.hasAttribute("error")).toBe(false);
+    expect(valueSetter).toHaveBeenCalledWith("");
+  });
+
+  it("clears a folder selection and a rejected state on reset() (edge case)", async () => {
+    const zone = mountDropZone({ accept: ".png" }) as HTMLElement & {
+      reset(): void;
+    };
+    const { zoneButton, status } = parts(zone);
+    dispatchDrop(zone, [makeFile("b.pdf", "application/pdf")]);
+    expect(zoneButton.classList.contains("is-rejected")).toBe(true);
+    zone.reset();
+    expect(zoneButton.classList.contains("is-rejected")).toBe(false);
+    expect(status.textContent).toBe("");
+  });
+
+  it("shows the error message instead of the success status, with the error state, when error is set after a selection", () => {
+    const zone = mountDropZone();
+    const { zoneButton, status } = parts(zone);
+    dispatchDrop(zone, [makeFile("kfm.sff", "application/octet-stream")]);
+    expect(status.textContent).toBe("Selected: kfm.sff");
+
+    zone.setAttribute("error", "kfm.def could not be loaded: no sprite file");
+
+    expect(status.textContent).toBe(
+      "kfm.def could not be loaded: no sprite file",
+    );
+    expect(zoneButton.classList.contains("is-error")).toBe(true);
+    expect(zoneButton.getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("returns to the selection status when the error attribute is removed", () => {
+    const zone = mountDropZone();
+    const { zoneButton, status } = parts(zone);
+    dispatchDrop(zone, [makeFile("kfm.sff", "application/octet-stream")]);
+    zone.setAttribute("error", "Load failed");
+    zone.removeAttribute("error");
+    expect(status.textContent).toBe("Selected: kfm.sff");
+    expect(zoneButton.classList.contains("is-error")).toBe(false);
+    expect(zoneButton.hasAttribute("aria-invalid")).toBe(false);
+  });
+
+  it("treats an empty error attribute as no error (edge case)", () => {
+    const zone = mountDropZone({ error: "" });
+    expect(parts(zone).zoneButton.classList.contains("is-error")).toBe(false);
+  });
+
+  it("paints the error state after the accepted state so a failed load is never green", () => {
+    const style = hostStyleText(mountDropZone());
+    expect(style.indexOf(".zone.is-error")).toBeGreaterThan(
+      style.indexOf(".zone.is-accepted"),
+    );
+    expect(style).toContain("--wuik-color-error");
+  });
+});

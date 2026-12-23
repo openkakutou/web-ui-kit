@@ -37,6 +37,10 @@ TEMPLATE.innerHTML = `
       line-height: 0;
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     .ring {
       display: inline-block;
       box-sizing: border-box;

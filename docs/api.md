@@ -20,6 +20,8 @@
 | `WuikTabPanelElement` | custom element class (`<wuik-tab-panel>`) | `src/components/tabs.ts` |
 | `WuikAppShellElement` | custom element class (`<wuik-app-shell>`) | `src/components/app-shell.ts` |
 | `WuikFileDropZoneElement` | custom element class (`<wuik-file-drop-zone>`) | `src/components/file-drop-zone.ts` |
+| `WuikFileButtonElement` | custom element class (`<wuik-file-button>`) | `src/components/file-button.ts` |
+| `WuikTagElement` | custom element class (`<wuik-tag>`) | `src/components/tag.ts` |
 | `WuikSliderElement` | custom element class (`<wuik-slider>`) | `src/components/slider.ts` |
 | `WuikColorPickerElement` | custom element class (`<wuik-color-picker>`) | `src/components/color-picker.ts` |
 | `WuikDialogElement` | custom element class (`<wuik-dialog>`) | `src/components/dialog.ts` |
@@ -77,6 +79,17 @@ Behavior:
 - Keyboard in horizontal orientation (default): `ArrowLeft`/`ArrowRight` move selection with wrap-around at the ends. Keyboard in vertical orientation: `ArrowUp`/`ArrowDown` move selection instead, with the same wrap-around; `ArrowLeft`/`ArrowRight` do nothing. `Home`/`End` jump to the first/last tab in either orientation. Roving tabindex — only the selected tab button is in the page's tab order.
 - Full ARIA tabs pattern: `role="tablist"`/`"tab"`/`"tabpanel"`, `aria-selected`, `aria-controls`/`aria-labelledby` pairing each tab to its panel. `aria-orientation="vertical"` is set on the tablist in vertical orientation and omitted otherwise (the ARIA default for a tablist is already horizontal) — see `.vibe/decisions/020-tabs-vertical-orientation-and-baseline-shift-avoidance.md`.
 - If the tab or its panel held focus when the selection changes, focus follows to the newly selected tab button rather than being lost.
+- A strip with more tabs than fit scrolls, and fades the edge that hides tabs (start, end or both) until it is scrolled to that end, so a narrow screen shows that there is more.
+
+| Event | Detail | Fired when |
+|---|---|---|
+| `wuik-tab-change` (bubbles, composed) | `{ index: number, panel: WuikTabPanelElement, trigger: "navigation" \| "activation" }` | The user selects a tab. `"navigation"`: an arrow key, `Home` or `End` (the selection follows focus). `"activation"`: a click, `Enter` or `Space`; also emitted for the already selected tab, so an app can move focus into the panel on `Enter`. Not emitted for the initial render or when panels are added or removed. |
+
+```js
+tabs.addEventListener("wuik-tab-change", (e) => {
+  if (e.detail.trigger === "activation") e.detail.panel.focus();
+});
+```
 
 ### `<wuik-app-shell>`
 
@@ -87,6 +100,8 @@ A CSS-grid root layout: a toolbar row, an optional sidebar column, and a main co
 | `toolbar` (named, optional) | Top row, full width. Collapses to zero size with no gap when nothing is slotted into it. |
 | `sidebar` (named, optional) | Left column. Collapses the same way when empty. |
 | (default) | Main content area. |
+
+Every column and region may shrink below its content: a long title in the toolbar scrolls inside it, and a wide main area scrolls inside the main region, so neither widens the shell or the page. An empty sidebar takes no column, so an app needs no `grid-template-columns` override.
 
 Below a `640px` viewport width, the layout restacks vertically (toolbar, then main, then sidebar) instead of overflowing horizontally — see `.vibe/decisions/005-app-shell-empty-slot-collapse.md` for the empty-slot/no-gap design and the restack threshold.
 
@@ -104,12 +119,44 @@ A drag-and-drop + click-to-browse file input area. Keyboard-operable first: the 
 | `multiple` | Presence enables selecting/dropping more than one file; otherwise only the first accepted file is kept. |
 | `disabled` | Ignores clicks, keyboard activation, and drag/drop entirely. |
 | `directory` | Takes a whole folder: the native picker selects a folder and a dropped folder is walked recursively. `accept` and `multiple` are ignored; the status line summarizes the folder (name and file count) instead of listing files. |
+| `error` | A message to show when the app could not use the selection (for example a failed load). The zone takes the error look (never the green accepted one) and the status line shows the message instead of the selection; `aria-invalid` is set. Remove the attribute (or call `reset()`) to clear it. |
+
+| Method | Effect |
+|---|---|
+| `open()` | Opens the native file picker, as a click does. Does nothing while `disabled`. |
+| `focus(options?)` | Puts keyboard focus on the zone. |
+| `reset()` | Forgets the selection, its status line and the `error` attribute, and clears the native input so the same file can be chosen again. |
+
+The zone shows an evident action, a button-looking "Choose files" (or "Choose a folder" with `directory`) under the prompt. It is not a second control: the zone stays the only focusable element and its accessible name is unchanged.
 
 | Event | Detail | Fired when |
 |---|---|---|
 | `wuik-files-selected` | `{ files: File[], paths?: string[] }` | At least one dropped/selected file matches `accept`. In `directory` mode, every file of the folder is emitted and `paths` holds each file's path relative to the folder's parent (`hero/sprites/a.png`); a folder that cannot be read shows the rejected state and emits nothing. Only accepted files are included — rejected files are never silently dropped: the zone shows a visible rejected state and an inline status message instead. A new selection/drop always replaces the previous one. |
 
 Default slot: custom prompt content (falls back to a localized "Drag and drop files here, or click to browse"). After a choice, a polite status line names the selected files ("Selected: …") and any rejected ones; both follow the active locale.
+
+### `<wuik-file-button>`
+
+A button that opens the browser's file chooser, for a toolbar or a panel where a drop zone does not fit. The slotted content is the label. It wraps a `<wuik-button>`.
+
+| Attribute | Meaning |
+|---|---|
+| `accept` | Same list as the drop zone (`.png`, `image/*`, `image/png`). Handed to the native chooser and checked again on the chosen files, since the chooser lets the user pick "all files". |
+| `multiple` | Several files; otherwise only the first accepted file is kept. |
+| `variant` | The inner `<wuik-button>`'s variant. Default `secondary`. |
+| `disabled` | Disables the button. |
+
+| Method | Effect |
+|---|---|
+| `open()` | Opens the chooser. Does nothing while `disabled`. |
+
+| Event | Detail | Fired when |
+|---|---|---|
+| `wuik-files-selected` (bubbles, composed) | `{ files: File[], rejected: File[] }` | The user chose at least one file. `files` are the ones `accept` allows, `rejected` the others (`files` is empty when all were refused). The native input is cleared afterwards, so choosing the same file again fires again. |
+
+```html
+<wuik-file-button accept=".png,.jpg" multiple>Add images</wuik-file-button>
+```
 
 ### `<wuik-slider>`
 
@@ -233,7 +280,7 @@ Calling `focus()` on the host moves focus into the control. The invalid and disa
 <wuik-checkbox label="Select Ryu" hide-label></wuik-checkbox>
 ```
 
-Default slot: the button's label. A button mounted with no slotted content and no `aria-label`/`aria-labelledby` does **not** get fabricated placeholder text (a false accessible name is worse than an honest empty state) — instead it shows a visible dashed-outline empty-state indicator and logs a development-time `console.warn`.
+`hidden` hides the button, as on any element. Default slot: the button's label. A button mounted with no slotted content and no `aria-label`/`aria-labelledby` does **not** get fabricated placeholder text (a false accessible name is worse than an honest empty state) — instead it shows a visible dashed-outline empty-state indicator and logs a development-time `console.warn`.
 
 ## Application-shell components (`src/components/`)
 
@@ -264,9 +311,24 @@ Grouped navigation for editors with several sections.
 
 `<wuik-tooltip text="Undo (Ctrl+Z)" [placement="top|bottom|right"]>` wraps one trigger. Shown on hover and keyboard focus, dismissed by Escape, and kept open while hovered. The trigger receives `aria-description`.
 
+### `<wuik-tag>`
+
+A small label for a file name, a state number or any short token; the slotted content is the text.
+
+| Attribute | Meaning |
+|---|---|
+| `interactive` | Renders a real native button (Tab, Enter, Space, visible focus ring); a click reaches the host as a normal `click` event. Without it the tag is plain text. |
+| `disabled` | Dimmed with a dotted underline (not colour alone). On an interactive tag it also disables the native button: no focus, no click. A plain tag stays text, only drawn as unavailable. |
+
+```html
+<wuik-tag>kfm.sff</wuik-tag>
+<wuik-tag interactive>StateDef 200</wuik-tag>
+<wuik-tag interactive disabled>kfm.cmd</wuik-tag>
+```
+
 ### `<wuik-help-hint>`
 
-`<wuik-help-hint label="Help: StateDef">Explanation…</wuik-help-hint>`. A "?" button that toggles the slotted explanation (click/Enter/Space), also shown on hover and focus; Escape or an outside click closes it. `label` is the button's accessible name (default: localized "Help").
+`<wuik-help-hint label="Help: StateDef">Explanation…</wuik-help-hint>`. A "?" button that toggles the slotted explanation (click/Enter/Space), also shown on hover and focus; Escape or an outside click closes it. `label` is the button's accessible name (default: localized "Help"). The popover is centred under the button and shifted back inside the viewport, with an 8px gap, when that would put it off an edge (a hint near the side of a narrow screen); it is measured each time it opens.
 
 ### `<wuik-toast>` + `<wuik-toast-region>`
 
@@ -289,7 +351,7 @@ A modal dialog/popup built on a real `<dialog>` element. Calls the browser's nat
 
 | Slot | Content |
 |---|---|
-| `heading` (named) | The dialog's accessible name, via an auto-assigned `id` + `aria-labelledby` on the internal `<dialog>`. Omitting it logs a development-time `console.warn` and leaves the dialog with no accessible name. |
+| `heading` (named) | The dialog's heading and accessible name. Whatever element is slotted (`<h2 slot="heading">`, `<span slot="heading">`) is drawn as a heading (large, bold, no margin), level with the close button; no app CSS is needed (a rule of the page's own stylesheet on that element, such as a global `h2 { margin }`, still wins over the kit's, as for any slotted content). The accessible name comes from an auto-assigned `id` + `aria-labelledby` on the internal `<dialog>`. Omitting it logs a development-time `console.warn` and leaves the dialog with no accessible name. |
 | (default) | The dialog's body content. |
 
 | Attribute/property | Meaning |
@@ -319,6 +381,8 @@ A CSS-animated rotating ring, used as a loading indicator.
 |---|---|
 | `size` | `sm`, `md` (default), or `lg`. An unrecognized value falls back to `md`. |
 | `label` | Optional accessible name. Omitted (or empty/whitespace-only): the host is `aria-hidden="true"` and exposes no accessible name — this is the default, meant for dropping the spinner inside your own existing `role="status"` region without a duplicate announcement. Set: `aria-hidden` is removed and `aria-label` is set to it, for standalone use with no surrounding status region. |
+
+`hidden` hides the spinner, as on any element.
 
 The ring's rotation slows down (rather than stopping) under the user's `prefers-reduced-motion: reduce` setting, so it keeps signalling "loading" without the fast motion. See `.vibe/decisions/022-spinner-empty-label-treated-as-absent.md` and `.vibe/decisions/023-spinner-reduced-motion-slows-not-freezes.md`.
 

@@ -20,6 +20,10 @@ TEMPLATE.innerHTML = `
       font-family: var(--wuik-font-family-base);
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     .tip {
       position: absolute;
       left: 50%;

@@ -22,6 +22,10 @@ TEMPLATE.innerHTML = `
       color: var(--wuik-color-text);
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     .rows {
       display: flex;
       flex-direction: column;

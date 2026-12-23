@@ -5,6 +5,11 @@
  * any of the four layout-shell components can be used with or without the
  * others (backlog item 002).
  *
+ * Every column may shrink below its content (`minmax(0, 1fr)`, `min-width: 0`
+ * on the regions): a long title in the toolbar or a wide main area is
+ * scrolled or clipped by its own region and never widens the shell, so the
+ * page does not scroll sideways.
+ *
  * The toolbar/sidebar regions collapse to zero size when nothing is slotted
  * into them, and there is no gap between grid tracks — see
  * `.vibe/decisions/005-app-shell-empty-slot-collapse.md` for why.
@@ -16,13 +21,17 @@ TEMPLATE.innerHTML = `
     :host {
       display: grid;
       grid-template-areas: "toolbar toolbar" "sidebar main";
-      grid-template-columns: auto 1fr;
+      grid-template-columns: auto minmax(0, 1fr);
       grid-template-rows: auto 1fr;
       min-height: 100%;
       background: var(--wuik-color-bg);
       color: var(--wuik-color-text);
       font-family: var(--wuik-font-family-base);
       font-size: var(--wuik-font-size-base);
+    }
+
+    :host([hidden]) {
+      display: none;
     }
 
     /*
@@ -34,11 +43,13 @@ TEMPLATE.innerHTML = `
      */
     slot[name="toolbar"] {
       display: block;
+      min-width: 0;
       grid-area: toolbar;
     }
 
     slot[name="sidebar"] {
       display: block;
+      min-width: 0;
       grid-area: sidebar;
     }
 
@@ -56,7 +67,7 @@ TEMPLATE.innerHTML = `
     @media (max-width: 640px) {
       :host {
         grid-template-areas: "toolbar" "main" "sidebar";
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto 1fr auto;
       }
     }

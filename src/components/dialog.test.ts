@@ -283,4 +283,34 @@ describe("wuik-dialog", () => {
       expect(css).not.toMatch(/#[0-9a-f]{3,8}/i);
     });
   });
+
+  describe("heading and close button (verified structurally — see decision 006; the shared axis is measured in a real browser by tests/visual/ux-geometry.spec.ts)", () => {
+    const rule = (css: string, selector: string): string => {
+      const start = css.indexOf(selector);
+      expect(start, `${selector} rule`).toBeGreaterThan(-1);
+      return css.slice(start, css.indexOf("}", start));
+    };
+
+    it("draws a slotted heading larger and bolder than body text, whatever element the app slotted", () => {
+      const css = hostStyleText(mountDialog(WITH_HEADING_AND_FIELD));
+      const heading = rule(css, '::slotted([slot="heading"])');
+      expect(heading).toContain("font-size: var(--wuik-font-size-lg)");
+      expect(heading).toContain("font-weight: var(--wuik-font-weight-bold)");
+      expect(heading).toContain("margin: 0");
+    });
+
+    it("gives the header the close button's height and centres the heading in it", () => {
+      const css = hostStyleText(mountDialog(WITH_HEADING_AND_FIELD));
+      const header = rule(css, ".header {");
+      const close = rule(css, ".close {");
+      expect(header).toContain("align-items: center");
+      expect(header).toContain("min-height: var(--wuik-space-7)");
+      expect(close).toContain("min-height: var(--wuik-space-7)");
+    });
+
+    it("pins the close button to the header row, not above it", () => {
+      const css = hostStyleText(mountDialog(WITH_HEADING_AND_FIELD));
+      expect(rule(css, ".close {")).toContain("top: var(--wuik-space-4)");
+    });
+  });
 });

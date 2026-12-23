@@ -37,6 +37,10 @@ TEMPLATE.innerHTML = `
       color: var(--wuik-color-text);
     }
 
+    :host([hidden]) {
+      display: none;
+    }
+
     .wrapper {
       display: flex;
       flex-direction: column;
