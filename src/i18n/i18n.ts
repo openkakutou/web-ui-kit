@@ -24,6 +24,8 @@ import frWuik from "./locales/fr.json" with { type: "json" };
 
 export { WUIK_NAMESPACE } from "./i18n-resources.ts";
 export type { LocaleCatalog, LocaleCatalogs } from "./i18n-resources.ts";
+/** The i18next instance `initI18n` returns and `<wuik-locale-switcher>` takes. */
+export type { I18nInstance };
 
 export const DEFAULT_LOCALE = "en";
 

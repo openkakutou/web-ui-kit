@@ -298,6 +298,37 @@ describe("attachListNavigation", () => {
       expect(chosen.map(labelsOf)).toEqual([["C"]]);
     });
 
+    it("searches, and does not extend the range, for a capital letter typed with Shift", () => {
+      const { list, chosen } = mountChoosing([
+        "Alpha",
+        "Beta",
+        "Charlie",
+        "Delta",
+      ]);
+      const rows = rowsOf(list);
+      buttonOf(rows[0]).focus();
+      press(rows[0], "C", { shiftKey: true });
+      expect(focused(list)).toBe(2);
+      expect(chosen.map(labelsOf)).toEqual([["Charlie"]]);
+      vi.advanceTimersByTime(1000);
+      press(rows[2], "A", { shiftKey: true });
+      expect(chosen.map(labelsOf)).toEqual([["Charlie"], ["Alpha"]]);
+    });
+
+    it("starts the next Shift+arrow range from the row the search landed on", () => {
+      const { list, chosen } = mountChoosing([
+        "Alpha",
+        "Beta",
+        "Charlie",
+        "Delta",
+      ]);
+      const rows = rowsOf(list);
+      buttonOf(rows[0]).focus();
+      press(rows[0], "C", { shiftKey: true });
+      press(rows[2], "ArrowDown", { shiftKey: true });
+      expect(chosen.map(labelsOf)).toEqual([["Charlie"], ["Charlie", "Delta"]]);
+    });
+
     it("extends the range from the row where it started with Shift and an arrow", () => {
       const { list, chosen } = mountChoosing(["A", "B", "C", "D"]);
       const rows = rowsOf(list);

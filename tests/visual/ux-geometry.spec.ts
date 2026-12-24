@@ -412,3 +412,67 @@ test("hidden attribute: every component of the page is hidden by it", async ({
   expect(stillShown.count).toBeGreaterThan(15);
   expect(stillShown.shown).toEqual([]);
 });
+
+test("Tab and Shift+Tab go round every control of a dialog, kit components included, and stay in it", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    (
+      document.querySelector("#dialog-tab") as HTMLElement & {
+        showModal(): void;
+      }
+    ).showModal();
+  });
+  // The control that has the focus, down through the shadow roots, named by
+  // the id of its outermost host in the dialog (the dialog's own is "close").
+  const focused = () =>
+    page.evaluate(() => {
+      const dialog = document.querySelector("#dialog-tab") as HTMLElement;
+      let active = document.activeElement;
+      while (active?.shadowRoot?.activeElement) {
+        active = active.shadowRoot.activeElement;
+      }
+      if (!active || !dialog.contains(document.activeElement)) {
+        return "outside";
+      }
+      return document.activeElement === dialog
+        ? "close"
+        : (document.activeElement?.id ?? "");
+    });
+
+  const order = [
+    "tab-kit-input",
+    "tab-native-input",
+    "tab-first",
+    "tab-last",
+    "close",
+  ];
+  expect(await focused()).toBe("tab-kit-input");
+
+  const forward: string[] = [];
+  for (let press = 0; press < order.length; press += 1) {
+    await page.keyboard.press("Tab");
+    forward.push(await focused());
+  }
+  expect(forward).toEqual([...order.slice(1), "tab-kit-input"]);
+
+  const backward: string[] = [];
+  for (let press = 0; press < order.length; press += 1) {
+    await page.keyboard.press("Shift+Tab");
+    backward.push(await focused());
+  }
+  expect(backward).toEqual([
+    "close",
+    "tab-last",
+    "tab-first",
+    "tab-native-input",
+    "tab-kit-input",
+  ]);
+
+  await page.keyboard.press("Escape");
+  expect(
+    await page.evaluate(() =>
+      document.querySelector("#dialog-tab")?.hasAttribute("open"),
+    ),
+  ).toBe(false);
+});

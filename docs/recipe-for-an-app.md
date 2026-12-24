@@ -39,7 +39,7 @@ The screens redone in the six apps left the same code in each. Each of these now
 | a group header made of a row and a heading | `<wuik-list-row expandable heading-level="3">` |
 | `cancel.shadowRoot.querySelector("button").focus()` after opening a dialog | `autofocus` on the safe `<wuik-button>` |
 
-Each needs its entry in the app's `src/types/web-ui-kit.d.ts` (the kit ships no declarations): the signatures are in `docs/api.md`.
+The kit ships its type declarations (`types` in `package.json`, `dist/types/src/`): an app deletes its hand-written `src/types/web-ui-kit.d.ts` and `tsc` reads the real ones. Tried by deleting that file in a scratch copy of each of the seven apps with the kit packed by `npm pack`: `tsc --noEmit` passes in all seven.
 
 ### Example: character-viewer-web drops `src/viewer/list-navigation.ts`
 
@@ -51,17 +51,8 @@ Tried on a scratch copy of the app with the kit packed by `npm pack` and put in 
 (deleted, with src/viewer/list-navigation.test.ts)
 
 --- a/src/types/web-ui-kit.d.ts
-+++ b/src/types/web-ui-kit.d.ts
-@@ declare module "@openkakutou/web-ui-kit" {
-+  export interface ListNavigationOptions {
-+    preferredRow?: () => HTMLElement | null;
-+    onChoose?: (rows: HTMLElement[]) => void;
-+  }
-+
-+  export function attachListNavigation(
-+    list: HTMLElement,
-+    options?: ListNavigationOptions,
-+  ): () => void;
++++ /dev/null
+(deleted: the kit's own declarations say it)
 
 --- a/src/viewer/animation-list.ts
 +++ b/src/viewer/animation-list.ts

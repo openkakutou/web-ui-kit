@@ -9,6 +9,8 @@
 | `@openkakutou/web-ui-kit` | `dist/web-ui-kit.js` | JavaScript/TypeScript exports (`src/index.ts`) |
 | `@openkakutou/web-ui-kit/tokens.css` | `dist/web-ui-kit.css` | Design tokens (`src/tokens/index.css`) |
 
+The package ships its type declarations: `types` and the `types` condition of `exports` point at `dist/types/src/index.d.ts` (and `dist/types/src/testing/visual-preset.d.ts` for the preset), emitted by `tsc -p tsconfig.build.json` after the bundle. An app does not write its own `declare module "@openkakutou/web-ui-kit"`. The declarations import types from `i18next`, a dependency of the kit. The custom elements are not added to `HTMLElementTagNameMap`: `document.createElement("wuik-button")` is an `HTMLElement`, as before.
+
 ## JavaScript exports (`src/index.ts`)
 
 | Export | Type | Source |
@@ -18,6 +20,7 @@
 | `WuikToolbarElement` | custom element class (`<wuik-toolbar>`) | `src/components/toolbar.ts` |
 | `WuikTabsElement` | custom element class (`<wuik-tabs>`) | `src/components/tabs.ts` |
 | `WuikTabPanelElement` | custom element class (`<wuik-tab-panel>`) | `src/components/tabs.ts` |
+| `TabChangeDetail` | TypeScript type (type-only export): the `detail` of `wuik-tab-change` | `src/components/tabs.ts` |
 | `WuikAppShellElement` | custom element class (`<wuik-app-shell>`) | `src/components/app-shell.ts` |
 | `WuikFileDropZoneElement` | custom element class (`<wuik-file-drop-zone>`) | `src/components/file-drop-zone.ts` |
 | `WuikFileButtonElement` | custom element class (`<wuik-file-button>`) | `src/components/file-button.ts` |
@@ -47,7 +50,7 @@
 | `initI18n`, `getI18n`, `t`, `onLocaleChange`, `getSupportedLocales`, `localeDisplayName` | functions | `src/i18n/i18n.ts`, `src/i18n/locale-names.ts` |
 | `WUIK_NAMESPACE`, `DEFAULT_LOCALE`, `DEFAULT_STORAGE_KEY` | constants | `src/i18n/i18n.ts` |
 | `WuikLocaleSwitcherElement` | custom element class (`<wuik-locale-switcher>`) | `src/i18n/locale-switcher.ts` |
-| `InitI18nOptions`, `LocaleCatalog`, `LocaleCatalogs` | TypeScript types (type-only export) | `src/i18n/i18n.ts` |
+| `I18nInstance`, `InitI18nOptions`, `LocaleCatalog`, `LocaleCatalogs` | TypeScript types (type-only export) | `src/i18n/i18n.ts` |
 
 `src/index.ts` also has a side-effect import of `./tokens/index.css`, which is why building the package (`vite build`) produces `dist/web-ui-kit.css` alongside `dist/web-ui-kit.js` — Vite extracts CSS reached from a library entry into its own file rather than injecting it via JS at runtime. Consumers must import the CSS subpath explicitly (see below); importing the JS entry alone does **not** apply the tokens.
 
@@ -329,7 +332,7 @@ Rows that are `hidden`, or inside a `hidden` part of the list (a closed group, a
 | Option | Meaning |
 |---|---|
 | `preferredRow: () => HTMLElement \| null` | The row that holds the tab stop before any has been used (the selected one), when it is visible. |
-| `onChoose: (rows: HTMLElement[]) => void` | Turns the keys into a selection, as in the [multi-select listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/examples/listbox-scrollable/): a move chooses the row it lands on; with Shift, the range from the anchor (the row last clicked, or moved to without Shift) to it; Ctrl+A or Cmd+A every visible row. Without `onChoose` the keys only move the focus and leave Ctrl, Cmd and Alt combinations to the page. Click handling, and Shift+click or Ctrl+click, stay the app's; a Shift+click does not move the anchor. |
+| `onChoose: (rows: HTMLElement[]) => void` | Turns the keys into a selection, as in the [multi-select listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/examples/listbox-scrollable/): a move or a search chooses the row it lands on; with Shift and an arrow, Home or End, the range from the anchor (the row last clicked, or moved to without Shift) to it; Ctrl+A or Cmd+A every visible row. Without `onChoose` the keys only move the focus and leave Ctrl, Cmd and Alt combinations to the page. Click handling, and Shift+click or Ctrl+click, stay the app's; a Shift+click does not move the anchor. |
 
 ### `<wuik-badge>`
 

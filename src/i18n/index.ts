@@ -14,6 +14,7 @@ export {
   t,
 } from "./i18n.ts";
 export type {
+  I18nInstance,
   InitI18nOptions,
   LocaleCatalog,
   LocaleCatalogs,

@@ -1,6 +1,6 @@
 {
   "name": "@openkakutou/web-ui-kit",
-  "version": "0.25.0",
+  "version": "0.26.0",
   "description": "Shared design system (Web Components + CSS custom-property tokens) for every OpenKakutou viewer/editor/game web app.",
   "type": "module",
   "license": "MIT",
@@ -18,17 +18,24 @@
   },
   "files": ["dist"],
   "exports": {
-    ".": "./dist/web-ui-kit.js",
+    ".": {
+      "types": "./dist/types/src/index.d.ts",
+      "default": "./dist/web-ui-kit.js"
+    },
     "./tokens.css": "./dist/web-ui-kit.css",
-    "./testing/visual-preset": "./dist/visual-preset.js"
+    "./testing/visual-preset": {
+      "types": "./dist/types/src/testing/visual-preset.d.ts",
+      "default": "./dist/visual-preset.js"
+    }
   },
+  "types": "./dist/types/src/index.d.ts",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
     "dev": "vite build --watch",
     "dev-preview": "vite --config vite.dev-preview.config.ts",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && tsc -p tsconfig.build.json",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:visual": "playwright test",

@@ -628,3 +628,36 @@ document.querySelector("#slider-formatted").formatValue = (value) =>
   value < 50 ? "Close" : "Far";
 
 attachListNavigation(document.querySelector("#list-navigation-demo"));
+
+// Backlog item 039: a dialog of every kind of control, for the Tab walk of
+// tests/visual/ux-geometry.spec.ts (not photographed).
+app.insertAdjacentHTML(
+  "beforeend",
+  `
+  <wuik-dialog id="dialog-tab">
+    <span slot="heading">Every kind of control</span>
+    <wuik-text-input id="tab-kit-input" label="Kit input"></wuik-text-input>
+    <input id="tab-native-input" aria-label="Native input" />
+    <wuik-button id="tab-first">First</wuik-button>
+    <wuik-button id="tab-disabled" disabled>Disabled</wuik-button>
+    <wuik-button id="tab-hidden" hidden>Hidden</wuik-button>
+    <wuik-button id="tab-last">Last</wuik-button>
+  </wuik-dialog>
+`,
+);
+
+app.insertAdjacentHTML(
+  "beforeend",
+  `
+  <h2>Compact number input in error</h2>
+  <div id="section-compact-error" style="max-width: 320px;">
+    <table style="border-collapse: collapse;">
+      <thead><tr><th style="text-align: left; padding: 4px;">Frame</th><th style="padding: 4px;">Duration</th><th style="padding: 4px;">X</th></tr></thead>
+      <tbody>
+        <tr><td style="padding: 4px;">1</td><td style="padding: 4px;"><wuik-text-input compact type="number" min="1" value="0" error="Enter a number of at least 1." aria-label="Frame 1 duration" style="width: 64px;"></wuik-text-input></td><td style="padding: 4px;"><wuik-text-input compact type="number" value="-12" aria-label="Frame 1 X" style="width: 64px;"></wuik-text-input></td></tr>
+        <tr><td style="padding: 4px;">2</td><td style="padding: 4px;"><wuik-text-input compact type="number" min="1" value="4" aria-label="Frame 2 duration" style="width: 64px;"></wuik-text-input></td><td style="padding: 4px;"><wuik-text-input compact type="number" value="3" error="Not a position." aria-label="Frame 2 X" style="width: 64px;"></wuik-text-input></td></tr>
+      </tbody>
+    </table>
+  </div>
+`,
+);

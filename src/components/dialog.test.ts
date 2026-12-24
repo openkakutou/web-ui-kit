@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "./button.ts";
 import "./dialog.ts";
+import "./text-input.ts";
 
 /**
  * jsdom does not implement `HTMLDialogElement.prototype.showModal` at all
@@ -382,6 +383,117 @@ describe("wuik-dialog", () => {
       dialog.removeAttribute("open");
       dialog.showModal();
       expect(document.activeElement).toBe(dialog.querySelector("#cancel"));
+    });
+  });
+
+  describe("Tab through kit components", () => {
+    const FORM = `
+      <span slot="heading">Probe</span>
+      <wuik-text-input id="kit-input" label="Kit input"></wuik-text-input>
+      <input id="native" aria-label="native" />
+      <wuik-button id="b1">One</wuik-button>
+      <wuik-button id="b2">Two</wuik-button>
+      <wuik-button id="bdis" disabled>Disabled</wuik-button>
+      <wuik-button id="bhid" hidden>Hidden</wuik-button>
+      <wuik-button id="b3">Three</wuik-button>`;
+
+    /** The control that has the focus, down through the shadow roots, as "host-id>tag" or its id. */
+    function where(): string {
+      let el: Element | null = document.activeElement;
+      while (el?.shadowRoot?.activeElement) {
+        el = el.shadowRoot.activeElement;
+      }
+      if (el === null) {
+        return "none";
+      }
+      const root = el.getRootNode();
+      if (!(root instanceof ShadowRoot)) {
+        return el.id;
+      }
+      return `${root.host.id}>${el.tagName.toLowerCase()}.${el.className}`;
+    }
+
+    const tab = (shiftKey = false) =>
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Tab", shiftKey, bubbles: true }),
+      );
+
+    function open(): HTMLElement {
+      const dialog = mountDialog(FORM) as HTMLElement & { showModal(): void };
+      dialog.id = "probe";
+      dialog.showModal();
+      return dialog;
+    }
+
+    const ROUND = [
+      "kit-input>input.",
+      "native",
+      "b1>button.primary",
+      "b2>button.primary",
+      "b3>button.primary",
+      "probe>button.close",
+    ];
+
+    it("opens on the first control in reading order, which is the kit's text input", () => {
+      open();
+      expect(where()).toBe("kit-input>input.");
+    });
+
+    it("goes round every control once with Tab, in reading order, and starts again at the first", () => {
+      open();
+      const seen = [where()];
+      for (let press = 0; press < ROUND.length; press += 1) {
+        tab();
+        seen.push(where());
+      }
+      expect(seen).toEqual([...ROUND, ROUND[0]]);
+    });
+
+    it("goes round the other way with Shift+Tab, from the first to the close button", () => {
+      open();
+      const seen = [where()];
+      for (let press = 0; press < ROUND.length; press += 1) {
+        tab(true);
+        seen.push(where());
+      }
+      expect(seen).toEqual([ROUND[0], ...[...ROUND].reverse()]);
+    });
+
+    it("reaches a kit control nested in another custom element's shadow root", () => {
+      class Wrapper extends HTMLElement {
+        constructor() {
+          super();
+          this.attachShadow({ mode: "open" }).innerHTML =
+            '<wuik-button id="nested">Nested</wuik-button>';
+        }
+      }
+      customElements.define("dialog-wrapper", Wrapper);
+      const dialog = mountDialog(
+        '<span slot="heading">x</span><dialog-wrapper id="w"></dialog-wrapper><input id="after" />',
+      ) as HTMLElement & { showModal(): void };
+      dialog.showModal();
+      const nested = (el: Element | null): Element | null => {
+        let current = el;
+        while (current?.shadowRoot?.activeElement) {
+          current = current.shadowRoot.activeElement;
+        }
+        return current;
+      };
+      expect(
+        (nested(document.activeElement)?.getRootNode() as ShadowRoot).host.id,
+      ).toBe("nested");
+      tab();
+      expect(document.activeElement?.id).toBe("after");
+    });
+
+    it("gives the focus back to what opened the dialog when it closes", () => {
+      const opener = document.createElement("button");
+      document.body.appendChild(opener);
+      opener.focus();
+      const dialog = open();
+      tab();
+      dialog.removeAttribute("open");
+      expect(document.activeElement).toBe(opener);
     });
   });
 });

@@ -7,7 +7,9 @@
  *
  * Typing the start of a word of a row's text goes to the next row that has it
  * (type-ahead, as in the listbox pattern:
- * https://www.w3.org/WAI/ARIA/apg/patterns/listbox/). Case and accents are
+ * https://www.w3.org/WAI/ARIA/apg/patterns/listbox/; the pattern gives Shift
+ * to Up/Down/Home/End only, so a letter typed with Shift, a capital, searches
+ * like any other and never extends a range). Case and accents are
  * ignored on both sides, so "e" finds "Étourdi". A row can set what typing
  * looks at with its `data-typeahead` text (a group header with a count in it).
  * A pause of 700 ms starts a new search.
@@ -22,7 +24,7 @@
  *
  * With `onChoose`, the keys also choose rows, as in the multi-select listbox
  * pattern: an arrow key, Home, End or type-ahead choose the row they land on;
- * with Shift they choose the range from the anchor (the row last clicked or
+ * with Shift, an arrow key, Home or End choose the range from the anchor (the row last clicked or
  * moved to without Shift) to that row; Ctrl+A or Cmd+A chooses every visible
  * row. `onChoose` gets the rows in list order. Without it, the keys only move
  * the focus and Ctrl/Cmd/Alt combinations are left alone. A Shift+click is the
@@ -135,12 +137,7 @@ export function attachListNavigation(
     options.onChoose(between(rows, rows.indexOf(anchor), rows.indexOf(row)));
   }
 
-  function typeAhead(
-    rows: HTMLElement[],
-    from: number,
-    key: string,
-    extend: boolean,
-  ): void {
+  function typeAhead(rows: HTMLElement[], from: number, key: string): void {
     const now = Date.now();
     if (now - typedAt > TYPE_AHEAD_RESET_MS) {
       typed = "";
@@ -152,7 +149,7 @@ export function attachListNavigation(
     for (let step = 0; step < rows.length; step += 1) {
       const row = rows[(start + step) % rows.length] as HTMLElement;
       if (wordsOf(row).some((word) => word.startsWith(typed))) {
-        moveTo(rows, row, extend);
+        moveTo(rows, row, false);
         return;
       }
     }
@@ -206,7 +203,7 @@ export function attachListNavigation(
     }
     if (event.key.length === 1 && event.key !== " ") {
       event.preventDefault();
-      typeAhead(rows, from, event.key, event.shiftKey);
+      typeAhead(rows, from, event.key);
     }
   };
 

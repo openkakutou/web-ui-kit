@@ -26,17 +26,18 @@
  */
 
 import { onLocaleChange, t } from "../i18n/i18n.ts";
+import { focusableElementsIn, focusableElementsOf } from "./focusable.ts";
 
 type CloseReason = "escape" | "backdrop" | "close-button" | "api";
 
-const FOCUSABLE_SELECTOR = [
-  "a[href]",
-  "button:not([disabled])",
-  "input:not([disabled])",
-  "select:not([disabled])",
-  "textarea:not([disabled])",
-  '[tabindex]:not([tabindex="-1"])',
-].join(", ");
+/** The control that has the focus, down through the shadow roots (`document.activeElement` is only the outermost host). */
+function deepActiveElement(): HTMLElement {
+  let active = document.activeElement;
+  while (active?.shadowRoot?.activeElement) {
+    active = active.shadowRoot.activeElement;
+  }
+  return active as HTMLElement;
+}
 
 let nextHeadingId = 0;
 
@@ -288,10 +289,7 @@ export class WuikDialogElement extends HTMLElement {
   }
 
   #getFocusableElements(): HTMLElement[] {
-    const slotted = Array.from(
-      this.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
-    ).filter((el) => !el.hidden);
-    return [...slotted, this.#closeButton];
+    return [...focusableElementsIn(this), this.#closeButton];
   }
 
   /**
@@ -314,17 +312,11 @@ export class WuikDialogElement extends HTMLElement {
   }
 
   #autofocusTarget(): HTMLElement | null {
-    const marked = this.querySelector<HTMLElement>("[autofocus]");
-    if (marked === null || marked.hidden) {
+    const marked = this.querySelector("[autofocus]");
+    if (marked === null) {
       return null;
     }
-    if (marked.matches(":disabled")) {
-      return null;
-    }
-    if (marked.shadowRoot === null) {
-      return marked;
-    }
-    return marked.shadowRoot.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+    return focusableElementsOf(marked)[0] ?? null;
   }
 
   readonly #handleKeydown = (event: KeyboardEvent): void => {
@@ -347,8 +339,7 @@ export class WuikDialogElement extends HTMLElement {
     }
     event.preventDefault();
 
-    const current = this.shadowRoot?.activeElement ?? document.activeElement;
-    const currentIndex = focusables.indexOf(current as HTMLElement);
+    const currentIndex = focusables.indexOf(deepActiveElement());
     const direction = event.shiftKey ? -1 : 1;
     const nextIndex =
       currentIndex === -1

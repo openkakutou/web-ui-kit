@@ -25,6 +25,13 @@
  * (a mask, so it works over any background) until it is scrolled to the end.
  */
 
+/** What `wuik-tab-change` reports in `event.detail`. */
+export interface TabChangeDetail {
+  index: number;
+  panel: HTMLElement;
+  trigger: ChangeTrigger;
+}
+
 type ChangeTrigger = "navigation" | "activation";
 
 let nextPanelId = 0;
@@ -349,7 +356,11 @@ export class WuikTabsElement extends HTMLElement {
 
     this.dispatchEvent(
       new CustomEvent("wuik-tab-change", {
-        detail: { index: newIndex, panel: this.#panels[newIndex], trigger },
+        detail: {
+          index: newIndex,
+          panel: this.#panels[newIndex],
+          trigger,
+        } satisfies TabChangeDetail,
         bubbles: true,
         composed: true,
       }),

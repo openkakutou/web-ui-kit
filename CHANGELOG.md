@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-24
+
+### Added
+
+- The package ships its type declarations (`types` and the `types` condition of `exports`, built to `dist/types/src`): an app can delete its hand-written `src/types/web-ui-kit.d.ts`. New type exports for what apps had declared by hand: `I18nInstance` and `TabChangeDetail`.
+
+### Fixed
+
+- `<wuik-dialog>` Tab and Shift+Tab reach the kit's components (`<wuik-button>`, `<wuik-text-input>`, any custom element whose shadow root holds the control, nested ones too), in reading order; they were skipped before and Tab went round the native controls and the close button only. The first focus on open follows the same order.
+- In `attachListNavigation`, a capital letter typed with Shift searches like any letter instead of extending the selected range.
+
 ## [0.25.0] - 2026-12-24
 
 ### Added
@@ -242,7 +253,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Design tokens for color (with a light/dark pair), spacing, and typography, importable from the package's single CSS entrypoint. Dark mode is switched by setting `data-theme="dark"` on the page.
 
-[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.25.0...HEAD
+[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.26.0...HEAD
+[0.26.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.23.1...v0.24.0
 [0.23.1]: https://github.com/openkakutou/web-ui-kit/compare/v0.23.0...v0.23.1

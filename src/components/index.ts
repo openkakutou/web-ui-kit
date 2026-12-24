@@ -30,6 +30,7 @@ export { WuikSliderElement } from "./slider.ts";
 export { WuikSpinnerElement } from "./spinner.ts";
 export { WuikSwitchElement } from "./switch.ts";
 export { WuikTabPanelElement, WuikTabsElement } from "./tabs.ts";
+export type { TabChangeDetail } from "./tabs.ts";
 export { WuikTagElement } from "./tag.ts";
 export { WuikTextInputElement } from "./text-input.ts";
 export { WuikToastElement, WuikToastRegionElement } from "./toast.ts";
