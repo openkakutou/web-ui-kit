@@ -23,6 +23,8 @@
  * like `<wuik-spinner>`'s ring, so it still says that something is going on.
  */
 
+import { attachTemplate } from "./shadow-template.ts";
+
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
   <style>
@@ -98,8 +100,7 @@ export class WuikProgressElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#track = shadow.querySelector(".track") as HTMLElement;
     this.#fill = shadow.querySelector(".fill") as HTMLElement;
   }

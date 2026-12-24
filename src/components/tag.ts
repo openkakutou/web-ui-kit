@@ -10,6 +10,8 @@
  * and no click.
  */
 
+import { attachTemplate } from "./shadow-template.ts";
+
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
   <style>
@@ -74,8 +76,7 @@ export class WuikTagElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#tag = shadow.querySelector(".tag") as HTMLElement;
     this.#slot = shadow.querySelector("slot") as HTMLSlotElement;
   }

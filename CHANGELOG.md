@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.3] - 2026-12-24
+
+### Changed
+
+- Faster to build, for every app: a component's styles are one constructed stylesheet shared by all its instances (`adoptedStyleSheets`), not a `<style>` each instance has parsed again. Where the browser has none (jsdom), the `<style>` stays, as before. Measured in Chromium with the CPU slowed 4 times, 300 elements: connecting a `<wuik-list-row>` went from 0.3 to 0.55 ms to 0.04 ms, and the whole row (create, connect, layout) from 1.1 to 1.9 ms to 0.7 to 1.2 ms.
+- `<wuik-list-row>` makes its tooltip only when the row is `truncate`. A row has one shadow root instead of two; a `truncate` row is the same as before.
+
 ## [0.29.2] - 2026-12-24
 
 ### Added
@@ -338,7 +345,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Design tokens for color (with a light/dark pair), spacing, and typography, importable from the package's single CSS entrypoint. Dark mode is switched by setting `data-theme="dark"` on the page.
 
-[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.2...HEAD
+[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.3...HEAD
+[0.29.3]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.2...v0.29.3
 [0.29.2]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.1...v0.29.2
 [0.29.1]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.0...v0.29.1
 [0.29.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.28.0...v0.29.0

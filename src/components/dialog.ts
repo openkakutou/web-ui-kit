@@ -27,6 +27,7 @@
 
 import { onLocaleChange, t } from "../i18n/i18n.ts";
 import { focusableElementsIn, focusableElementsOf } from "./focusable.ts";
+import { attachTemplate } from "./shadow-template.ts";
 
 type CloseReason = "escape" | "backdrop" | "close-button" | "api";
 
@@ -163,8 +164,7 @@ export class WuikDialogElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#dialog = shadow.querySelector("dialog") as HTMLDialogElement;
     this.#headingSlot = shadow.querySelector(
       'slot[name="heading"]',

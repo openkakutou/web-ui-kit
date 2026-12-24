@@ -64,6 +64,8 @@ if (!customElements.get("wuik-tab-panel")) {
   customElements.define("wuik-tab-panel", WuikTabPanelElement);
 }
 
+import { attachTemplate } from "./shadow-template.ts";
+
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
   <style>
@@ -250,8 +252,7 @@ export class WuikTabsElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#strip = shadow.querySelector(".strip") as HTMLElement;
     this.#tablist = shadow.querySelector('[role="tablist"]') as HTMLElement;
     this.#scrollStart = shadow.querySelector(

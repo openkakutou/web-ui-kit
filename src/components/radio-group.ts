@@ -22,6 +22,7 @@
 
 import { onLocaleChange, t } from "../i18n/i18n.ts";
 import { resolveRadioGroupOptions } from "./radio-group-options.ts";
+import { attachTemplate } from "./shadow-template.ts";
 
 /**
  * `<wuik-radio-option>` — the data source for one `<wuik-radio-group>`
@@ -140,8 +141,7 @@ export class WuikRadioGroupElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#group = shadow.querySelector('[role="radiogroup"]') as HTMLElement;
     this.#error = shadow.querySelector('[role="status"]') as HTMLElement;
     this.#slot = shadow.querySelector("slot") as HTMLSlotElement;

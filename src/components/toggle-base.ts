@@ -6,6 +6,7 @@
  */
 
 import { onLocaleChange, t } from "../i18n/i18n.ts";
+import { attachTemplate } from "./shadow-template.ts";
 
 let nextInstanceId = 0;
 
@@ -233,8 +234,7 @@ export abstract class WuikToggleElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open", delegatesFocus: true });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE, { delegatesFocus: true });
     this.#wrapper = shadow.querySelector(".wrapper") as HTMLElement;
     this.#input = shadow.querySelector("input") as HTMLInputElement;
     this.#labelBlock = shadow.querySelector(".text") as HTMLElement;

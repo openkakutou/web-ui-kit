@@ -16,6 +16,7 @@
  */
 
 import { onLocaleChange, t } from "../i18n/i18n.ts";
+import { attachTemplate } from "./shadow-template.ts";
 import { resolveSliderConfig } from "./slider-config.ts";
 
 let nextInstanceId = 0;
@@ -122,8 +123,7 @@ export class WuikSliderElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#label = shadow.querySelector("label.label") as HTMLLabelElement;
     this.#wrapper = shadow.querySelector(".wrapper") as HTMLElement;
     this.#input = shadow.querySelector(

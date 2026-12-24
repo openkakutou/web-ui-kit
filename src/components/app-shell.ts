@@ -15,6 +15,8 @@
  * `.vibe/decisions/005-app-shell-empty-slot-collapse.md` for why.
  */
 
+import { attachTemplate } from "./shadow-template.ts";
+
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
   <style>
@@ -83,8 +85,7 @@ export class WuikAppShellElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#toolbarSlot = shadow.querySelector(
       'slot[name="toolbar"]',
     ) as HTMLSlotElement;

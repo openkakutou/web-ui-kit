@@ -32,6 +32,8 @@
  * `.vibe/decisions/018-button-pressed-state-design.md`.
  */
 
+import { attachTemplate } from "./shadow-template.ts";
+
 const VARIANTS = new Set([
   "primary",
   "secondary",
@@ -183,8 +185,7 @@ export class WuikButtonElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#button = shadow.querySelector("button") as HTMLButtonElement;
     this.#slot = shadow.querySelector("slot") as HTMLSlotElement;
     this.#slot.addEventListener("slotchange", () => this.#syncEmptyState());

@@ -32,6 +32,7 @@
  */
 
 import { onLocaleChange, t } from "../i18n/i18n.ts";
+import { attachTemplate } from "./shadow-template.ts";
 
 export interface CodeToken {
   text: string;
@@ -234,8 +235,7 @@ export class WuikCodeFieldElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#gutter = shadow.querySelector(".gutter") as HTMLElement;
     this.#layer = shadow.querySelector(".layer") as HTMLElement;
     this.#textarea = shadow.querySelector("textarea") as HTMLTextAreaElement;

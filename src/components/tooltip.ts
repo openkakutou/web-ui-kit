@@ -15,6 +15,8 @@
 
 let nextTooltipId = 0;
 /** The least room left between a tooltip and the edge of the screen. */
+import { attachTemplate } from "./shadow-template.ts";
+
 const VIEWPORT_GAP_PX = 8;
 
 const TEMPLATE = document.createElement("template");
@@ -95,8 +97,7 @@ export class WuikTooltipElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#slot = shadow.querySelector("slot") as HTMLSlotElement;
     this.#tip = shadow.querySelector(".tip") as HTMLElement;
     this.#tip.id = `wuik-tooltip-${nextTooltipId++}`;

@@ -16,6 +16,7 @@
  */
 
 import { onLocaleChange, t } from "../i18n/i18n.ts";
+import { attachTemplate } from "./shadow-template.ts";
 
 let nextHintId = 0;
 
@@ -103,8 +104,7 @@ export class WuikHelpHintElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#button = shadow.querySelector("button") as HTMLButtonElement;
     this.#pop = shadow.querySelector(".pop") as HTMLElement;
     const id = `wuik-help-hint-${nextHintId++}`;

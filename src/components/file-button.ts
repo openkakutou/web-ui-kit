@@ -16,6 +16,7 @@
 
 import { matchesAccept } from "./file-drop-zone-accept.ts";
 import "./button.ts";
+import { attachTemplate } from "./shadow-template.ts";
 
 const DEFAULT_VARIANT = "secondary";
 
@@ -48,8 +49,7 @@ export class WuikFileButtonElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#button = shadow.querySelector("wuik-button") as HTMLElement;
     this.#input = shadow.querySelector(
       'input[type="file"]',

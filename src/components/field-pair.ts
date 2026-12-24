@@ -22,6 +22,7 @@
  */
 
 import "./text-input.ts";
+import { attachTemplate } from "./shadow-template.ts";
 
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
@@ -108,8 +109,7 @@ export class WuikFieldPairElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#name = shadow.querySelector(".name") as HTMLElement;
     this.#group = shadow.querySelector('[role="group"]') as HTMLElement;
     this.#captions = [...shadow.querySelectorAll<HTMLElement>(".caption")];

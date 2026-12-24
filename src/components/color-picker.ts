@@ -16,6 +16,7 @@ import {
   normalizeHexColor,
   parsePalette,
 } from "./color-picker-color.ts";
+import { attachTemplate } from "./shadow-template.ts";
 
 let nextInstanceId = 0;
 
@@ -130,8 +131,7 @@ export class WuikColorPickerElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#label = shadow.querySelector("label.label") as HTMLLabelElement;
     this.#wrapper = shadow.querySelector(".wrapper") as HTMLElement;
     this.#input = shadow.querySelector(

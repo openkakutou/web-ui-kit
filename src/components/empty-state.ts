@@ -20,6 +20,8 @@
  * that a list became empty says so in its own status line.
  */
 
+import { attachTemplate } from "./shadow-template.ts";
+
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
   <style>
@@ -87,8 +89,7 @@ export class WuikEmptyStateElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#heading = shadow.querySelector(".heading") as HTMLElement;
     this.#description = shadow.querySelector(".description") as HTMLElement;
     this.#descriptionText = shadow.querySelector(

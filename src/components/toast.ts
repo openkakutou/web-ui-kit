@@ -16,6 +16,7 @@
 
 import { onLocaleChange, t } from "../i18n/i18n.ts";
 import "./button.ts";
+import { attachTemplate } from "./shadow-template.ts";
 
 const VARIANTS = new Set(["info", "success", "warning", "error"]);
 const DEFAULT_DURATION_MS = 5000;
@@ -120,8 +121,7 @@ export class WuikToastElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TOAST_TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TOAST_TEMPLATE);
     this.#toast = shadow.querySelector(".toast") as HTMLElement;
     this.#mark = shadow.querySelector(".mark") as HTMLElement;
     this.#dismiss = shadow.querySelector("button") as HTMLButtonElement;
@@ -259,8 +259,7 @@ function createActionButton(
 export class WuikToastRegionElement extends HTMLElement {
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(REGION_TEMPLATE.content.cloneNode(true));
+    attachTemplate(this, REGION_TEMPLATE);
   }
 
   show(options: ToastOptions): WuikToastElement {

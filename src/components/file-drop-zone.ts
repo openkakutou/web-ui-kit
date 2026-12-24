@@ -30,6 +30,7 @@ import {
   filesFromDroppedItems,
   filesFromPickedFolder,
 } from "./file-drop-zone-folder.ts";
+import { attachTemplate } from "./shadow-template.ts";
 
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
@@ -145,8 +146,7 @@ export class WuikFileDropZoneElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#zone = shadow.querySelector(".zone") as HTMLElement;
     this.#status = shadow.querySelector(".status") as HTMLElement;
     this.#input = shadow.querySelector(

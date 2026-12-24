@@ -10,6 +10,7 @@
  */
 
 import { onLocaleChange } from "../i18n/i18n.ts";
+import { attachTemplate } from "./shadow-template.ts";
 
 let nextInstanceId = 0;
 
@@ -102,8 +103,7 @@ export class WuikSelectElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#wrapper = shadow.querySelector(".wrapper") as HTMLElement;
     this.#label = shadow.querySelector("label") as HTMLLabelElement;
     this.#labelText = shadow.querySelector(".label-text") as HTMLElement;

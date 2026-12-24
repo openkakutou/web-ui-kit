@@ -21,6 +21,7 @@
  */
 
 import "./tooltip.ts";
+import { attachTemplate } from "./shadow-template.ts";
 
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
@@ -137,7 +138,6 @@ TEMPLATE.innerHTML = `
     }
   </style>
   <div class="heading">
-    <wuik-tooltip placement="bottom" visual-only>
     <button type="button">
       <span class="chevron" aria-hidden="true"></span>
       <span class="main">
@@ -146,7 +146,6 @@ TEMPLATE.innerHTML = `
       </span>
       <span class="end"><slot name="end"></slot></span>
     </button>
-    </wuik-tooltip>
   </div>
 `;
 
@@ -169,12 +168,14 @@ export class WuikListRowElement extends HTMLElement {
       "disabled",
       "aria-disabled",
       "heading-level",
+      "truncate",
     ];
   }
 
   readonly #button: HTMLButtonElement;
   readonly #heading: HTMLElement;
-  readonly #tooltip: HTMLElement;
+  /** Made when the row is `truncate`: a row that is not cut has no use for one, and a shadow root costs. */
+  #tooltip: HTMLElement | null = null;
   readonly #main: HTMLElement;
   readonly #defaultSlot: HTMLSlotElement;
   readonly #secondarySlot: HTMLSlotElement;
@@ -182,11 +183,9 @@ export class WuikListRowElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#button = shadow.querySelector("button") as HTMLButtonElement;
     this.#heading = shadow.querySelector(".heading") as HTMLElement;
-    this.#tooltip = shadow.querySelector("wuik-tooltip") as HTMLElement;
     this.#main = shadow.querySelector(".main") as HTMLElement;
     this.#defaultSlot = shadow.querySelector(
       ".main > slot:not([name])",
@@ -217,6 +216,7 @@ export class WuikListRowElement extends HTMLElement {
 
   #render(): void {
     this.#renderHeading();
+    this.#ensureTooltip();
     this.#button.disabled = this.hasAttribute("disabled");
     if (this.getAttribute("aria-disabled") === "true") {
       this.#button.setAttribute("aria-disabled", "true");
@@ -236,6 +236,19 @@ export class WuikListRowElement extends HTMLElement {
     } else {
       this.#button.removeAttribute("aria-expanded");
     }
+  }
+
+  /** Puts the button inside a tooltip, once the row is `truncate`; the tooltip is a block that adds nothing to the layout. */
+  #ensureTooltip(): void {
+    if (this.#tooltip !== null || !this.hasAttribute("truncate")) {
+      return;
+    }
+    const tooltip = document.createElement("wuik-tooltip");
+    tooltip.setAttribute("placement", "bottom");
+    tooltip.setAttribute("visual-only", "");
+    this.#button.before(tooltip);
+    tooltip.append(this.#button);
+    this.#tooltip = tooltip;
   }
 
   /** The button sits inside a heading when `heading-level` is set, as in the accordion pattern (https://www.w3.org/WAI/ARIA/apg/patterns/accordion/). */
@@ -258,16 +271,20 @@ export class WuikListRowElement extends HTMLElement {
 
   /** The tooltip has the whole text, both lines, of a `truncate` row only while one of them is cut. */
   readonly #prepareTooltip = (): void => {
+    const tooltip = this.#tooltip;
+    if (tooltip === null) {
+      return;
+    }
     const cut = this.hasAttribute("truncate") && this.#isCut();
     if (!cut) {
-      this.#tooltip.removeAttribute("text");
+      tooltip.removeAttribute("text");
       return;
     }
     const lines = [
       textOf(this.#defaultSlot),
       textOf(this.#secondarySlot),
     ].filter((line) => line !== "");
-    this.#tooltip.setAttribute("text", lines.join("\n"));
+    tooltip.setAttribute("text", lines.join("\n"));
   };
 
   #isCut(): boolean {

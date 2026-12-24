@@ -9,6 +9,8 @@
  * of being silently clipped.
  */
 
+import { attachTemplate } from "./shadow-template.ts";
+
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
   <style>
@@ -37,8 +39,7 @@ TEMPLATE.innerHTML = `
 export class WuikToolbarElement extends HTMLElement {
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    attachTemplate(this, TEMPLATE);
   }
 }
 

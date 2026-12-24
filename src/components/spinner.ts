@@ -26,6 +26,8 @@
  * never needs to write CSS for it to look correct in either theme.
  */
 
+import { attachTemplate } from "./shadow-template.ts";
+
 const SIZES = new Set(["sm", "md", "lg"]);
 const DEFAULT_SIZE = "md";
 
@@ -96,8 +98,7 @@ export class WuikSpinnerElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#ring = shadow.querySelector(".ring") as HTMLElement;
   }
 

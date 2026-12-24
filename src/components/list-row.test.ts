@@ -211,6 +211,28 @@ describe("wuik-list-row", () => {
     const tip = (host: Element) =>
       tooltipOf(host).shadowRoot?.querySelector(".tip") as HTMLElement;
 
+    it("has no tooltip, a shadow root of its own to build, until the row is truncate: a plain row costs one shadow root", () => {
+      const plain = mountRow();
+      expect(tooltipOf(plain)).toBeNull();
+      const cutRow = mountRow({ truncate: "" });
+      expect(tooltipOf(cutRow)).not.toBeNull();
+      expect(
+        tooltipOf(cutRow).contains(inner(cutRow)) ||
+          cutRow.shadowRoot?.querySelector("wuik-tooltip > button") !== null,
+      ).toBe(true);
+    });
+
+    it("gets its tooltip when truncate is added later, and the button stays the same one", () => {
+      const host = mountRow();
+      const button = inner(host);
+      host.setAttribute("truncate", "");
+      expect(tooltipOf(host)).not.toBeNull();
+      expect(inner(host)).toBe(button);
+      expect(host.shadowRoot?.querySelector("wuik-tooltip > button")).toBe(
+        button,
+      );
+    });
+
     it("keeps the main text on one line with an ellipsis", () => {
       const css = host2css();
       expect(css).toMatch(
@@ -260,7 +282,7 @@ describe("wuik-list-row", () => {
       const host = mountRow();
       cut(host, true);
       host.dispatchEvent(new Event("pointerenter"));
-      expect(tooltipOf(host).hasAttribute("text")).toBe(false);
+      expect(tooltipOf(host)).toBeNull();
     });
 
     it("says the second text too, under the first, and leaves the end slot out", () => {

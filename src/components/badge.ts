@@ -8,6 +8,8 @@
  * falling back to `count` when no label is given.
  */
 
+import { attachTemplate } from "./shadow-template.ts";
+
 const VARIANTS = new Set(["neutral", "error", "warning", "success"]);
 const DEFAULT_VARIANT = "neutral";
 
@@ -99,8 +101,7 @@ export class WuikBadgeElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, TEMPLATE);
     this.#badge = shadow.querySelector(".badge") as HTMLElement;
     this.#mark = shadow.querySelector(".mark") as HTMLElement;
     this.#count = shadow.querySelector(".count") as HTMLElement;

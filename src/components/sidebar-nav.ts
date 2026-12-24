@@ -20,6 +20,7 @@
  */
 
 import "./badge.ts";
+import { attachTemplate } from "./shadow-template.ts";
 
 const SR_ONLY = `
   position: absolute;
@@ -58,8 +59,7 @@ export class WuikSidebarNavElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(NAV_TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, NAV_TEMPLATE);
     this.#nav = shadow.querySelector("nav") as HTMLElement;
     this.#observer = new MutationObserver(() => this.#propagateCollapsed());
     this.addEventListener("wuik-navigate", this.#handleNavigate);
@@ -185,8 +185,7 @@ export class WuikNavGroupElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(GROUP_TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, GROUP_TEMPLATE);
     this.#title = shadow.querySelector(".title") as HTMLElement;
     this.#title.id = `wuik-nav-group-${nextGroupId++}`;
     (shadow.querySelector(".items") as HTMLElement).setAttribute(
@@ -360,8 +359,7 @@ export class WuikNavItemElement extends HTMLElement {
 
   constructor() {
     super();
-    const shadow = this.attachShadow({ mode: "open" });
-    shadow.appendChild(ITEM_TEMPLATE.content.cloneNode(true));
+    const shadow = attachTemplate(this, ITEM_TEMPLATE);
     this.#button = shadow.querySelector("button") as HTMLButtonElement;
     this.#errorBadge = shadow.querySelector("wuik-badge.error") as HTMLElement;
     this.#warningBadge = shadow.querySelector(
