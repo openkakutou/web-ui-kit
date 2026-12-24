@@ -55,4 +55,19 @@ describe("verify workflow", () => {
       expect(line).toMatch(/uses:\s*[^@]+@[0-9a-f]{40}/);
     }
   });
+
+  it("runs inside Playwright's pinned image, the one the baselines are made in, at the version of @playwright/test", () => {
+    const match = workflow.match(
+      /container:\s*\n\s*image:\s*mcr\.microsoft\.com\/playwright@sha256:([0-9a-f]{64})\s*#\s*v(\S+)-noble/,
+    );
+    expect(match).not.toBeNull();
+    const packageJson = JSON.parse(
+      readFileSync(resolve(process.cwd(), "package.json"), "utf8"),
+    );
+    expect(match?.[2]).toBe(packageJson.devDependencies["@playwright/test"]);
+  });
+
+  it("does not install a browser on top of the image's own", () => {
+    expect(workflow).not.toContain("playwright install");
+  });
 });

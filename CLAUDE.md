@@ -58,7 +58,7 @@ web-ui-kit/
 
 ## CI
 
-Three GitHub Actions workflows, all real-`ubuntu-24.04`-runner (never `ubuntu-latest`, per `.vibe/decisions/015`):
+Three GitHub Actions workflows, all real-`ubuntu-24.04`-runner (never `ubuntu-latest`, per `.vibe/decisions/015`); `verify.yml`'s job runs inside Playwright's pinned image, the one the visual baselines are made in:
 - `.github/workflows/verify.yml` — reusable (`workflow_call` only, never triggered directly): `npm test`, lint, `npm run test:visual`. The single source of truth for this check, called by both workflows below so they can never drift apart (`.vibe/decisions/021`).
 - `.github/workflows/ci.yml` — runs `verify.yml` on every push (any branch) and pull request. This is the earlier gate: a stale/provisional `dev-preview` baseline is caught here, long before any tag is ever pushed.
 - `.github/workflows/release.yml` — tag-triggered; its `release` job (`needs: verify`) only builds/packs/publishes to npm once `verify.yml` has passed for that exact commit.

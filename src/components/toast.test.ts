@@ -151,6 +151,17 @@ describe("wuik-toast", () => {
       ).not.toBeNull();
     });
 
+    it("looks like a button, not like text: a secondary one, with the row's items centred on one line", () => {
+      const toast = mountRegion().show({
+        message: "Frame deleted",
+        action: { label: "Undo", onAction: () => {} },
+      });
+      const action = toast.querySelector('[slot="action"]') as HTMLElement;
+      expect(action.getAttribute("variant")).toBe("secondary");
+      const css = toast.shadowRoot?.querySelector("style")?.textContent ?? "";
+      expect(css).toMatch(/\.toast\s*{[^}]*align-items:\s*center/);
+    });
+
     it("runs the handler once on a click and dismisses the toast", () => {
       const region = mountRegion();
       const onAction = vi.fn();

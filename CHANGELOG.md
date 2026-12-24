@@ -18,12 +18,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `<wuik-progress>` (determinate or indeterminate, `aria-valuenow` and `aria-valuetext`) and `<wuik-empty-state>` (title, description, icon and actions slots).
 - Every element is in `HTMLElementTagNameMap`: `createElement("wuik-button")` and `querySelector("wuik-tabs")` are typed with the element's class.
 
+### Changed
+
+- The kit's own visual suite compares at `maxDiffPixelRatio` 0.0002 instead of 2% (two runs of the 70 tests in the pinned container differ by 0 pixels), and its CI job now runs in that same Playwright image instead of a bare runner. Ten baselines were stale behind the tolerance and were regenerated: `section-tabs-overflow` (it had no arrows), `section-toast-action` (light and dark), `section-small-controls-light` (the theme switch label), and `section-buttons`, `-feedback`, `-locale`, `-navigation`, `-selects`, `-toggles` (a few glyphs drawn differently from the bare runner that made them). The preset an app gets from `./testing/visual-preset` keeps its 2% default: an app opts in with `expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.0002 } }` after measuring (at 0, lifebar-editor had 5 of 23 baselines stale, character-viewer-web 0 of 15).
+
 ### Fixed
 
 - `<wuik-theme-switch>` follows a `data-theme` set by anything but the controller (an inline script, an app's own code, a test); its label could stay on "Switch to dark mode" on a dark page.
 - `<wuik-tooltip>` stays inside the screen: it went off the left, right and top edges of a 390 px page. It goes to the other side of its trigger when there is no room, and is shifted back in near an edge.
 - Escape with a tooltip open in a `<wuik-dialog>` closes the tooltip only; it used to close the dialog too.
 - `<wuik-toast-region>` keeps a margin on both sides on a 390 px screen.
+- `<wuik-toast>` centres its items on one line and its `action` is a secondary button: it was 8 px lower than the message and looked like text.
 
 ## [0.26.0] - 2026-12-24
 

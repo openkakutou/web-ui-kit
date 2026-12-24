@@ -20,6 +20,14 @@ jobs:
     # item 022 /
     # .vibe/decisions/021-real-runner-check-via-reusable-workflow-not-branch-protection.md.
     runs-on: ubuntu-24.04
+    # The visual baselines are made in Playwright's own image (see
+    # docs/testing.md), and the suite compares at almost no tolerance
+    # (maxDiffPixelRatio 0.0002): the font rendering of a bare runner with a
+    # browser installed on it differs by a few hundred pixels per screenshot.
+    # Pinned by digest, tag v1.62.1-noble: bump it with @playwright/test and
+    # regenerate every baseline through the new image.
+    container:
+      image: mcr.microsoft.com/playwright@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e # v1.62.1-noble
     steps:
       # Actions are pinned to a commit SHA, not a floating tag — an
       # upstream action update must never be able to silently change what
@@ -40,20 +48,6 @@ jobs:
 
       - name: Lint
         run: npx biome check .
-
-      # Keyed on the pinned @playwright/test version (package-lock.json) so
-      # a version bump busts the cache instead of silently reusing a
-      # mismatched browser build.
-      - name: Cache Playwright browsers
-        id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: Install Playwright browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
 
       # This is the check backlog item 022 exists to move earlier: run from
       # every caller (ci.yml on every push/PR, release.yml on every tag),

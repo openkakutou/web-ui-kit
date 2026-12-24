@@ -50,6 +50,17 @@ npm run test:visual:update    # regenerates baselines after a deliberate visual 
 
 A failing comparison attaches the actual/expected/diff images to the run (`test-results/`, gitignored). Baselines are only ever regenerated deliberately and reviewed like any other diff — never silently. This suite runs as its own step in `.github/workflows/verify.yml` — a reusable workflow called by both `ci.yml` (every push and pull request) and `release.yml` (before publishing), so a stale or provisional baseline is caught on the very push that introduced it, not only when a version is later tagged. See `docs/releasing.md` for how the three workflow files fit together.
 
+### Tolerance and the pinned image
+
+The suite compares at `maxDiffPixelRatio: 0.0002` (`playwright.config.ts`), not at the preset's 2%: with 2% a whole control (the arrows of a tab strip) and a changed theme-switch label stayed green against an old baseline. The figure comes from measurement: two runs of the 70 tests in the pinned container, at `maxDiffPixelRatio: 0`, both passed (0 pixels of noise). Baselines come only from that image, and CI (`verify.yml`) runs in it too (`container:` pinned by digest, `v1.62.1-noble`), because a bare runner draws some glyphs a few pixels differently (10 baselines made there differed by 67 to 1783 pixels). Regenerate through the image, then look at each changed picture:
+
+```sh
+docker run --rm --ipc=host -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD":/work -w /work \
+  mcr.microsoft.com/playwright:v1.62.1-noble npx playwright test --update-snapshots
+```
+
+The preset shipped to the apps keeps its 2% default; an app opts in with `expect: { toHaveScreenshot: { maxDiffPixelRatio: 0.0002 } }` once it has measured its own noise.
+
 ### The shared preset (`src/testing/visual-preset.ts`)
 
 Published as its own package export, `@openkakutou/web-ui-kit/testing/visual-preset` (built from a separate Vite lib entry, `dist/visual-preset.js` — kept out of the main bundle since a Node-side `playwright.config.ts` has no use for the browser component bundle or its CSS import):

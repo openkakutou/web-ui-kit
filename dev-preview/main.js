@@ -683,7 +683,7 @@ app.insertAdjacentHTML(
 
   <h2>Toast with an action</h2>
   <div id="section-toast-action" style="display: flex; flex-direction: column; gap: 8px; max-width: 420px;">
-    <wuik-toast variant="info" duration="0">Frame deleted.<wuik-button slot="action" variant="ghost">Undo</wuik-button></wuik-toast>
+    <wuik-toast variant="info" duration="0">Frame deleted.<wuik-button slot="action" variant="secondary">Undo</wuik-button></wuik-toast>
     <wuik-toast variant="success" duration="0">Exported 12 files.</wuik-toast>
   </div>
 `,

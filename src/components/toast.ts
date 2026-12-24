@@ -37,7 +37,7 @@ TOAST_TEMPLATE.innerHTML = `
 
     .toast {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       gap: var(--wuik-space-3);
       min-width: 16rem;
       max-width: min(24rem, 100%);
@@ -247,7 +247,7 @@ function createActionButton(
 ): HTMLElement {
   const button = document.createElement("wuik-button");
   button.slot = "action";
-  button.setAttribute("variant", "ghost");
+  button.setAttribute("variant", "secondary");
   button.textContent = action.label;
   button.addEventListener("click", () => {
     action.onAction();

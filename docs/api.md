@@ -366,7 +366,7 @@ A small label for a file name, a state number or any short token; the slotted co
 
 ### `<wuik-toast>` + `<wuik-toast-region>`
 
-`region.show({ message, variant?: "info"|"success"|"warning"|"error", duration? })` returns the toast. Toasts are `role="status"` (errors: `role="alert"`), auto-dismiss after `duration` ms (default 5000; `0` stays; errors stay unless a duration is given), pause on hover and focus, and always have a dismiss button, which Escape stands for while the focus is in the toast. `action: { label, onAction }` adds a button after the message (slot `action`; a ghost `<wuik-button>`): `onAction` runs on a click, then the toast goes ("Undo" after a delete). The region and a toast are never wider than the screen minus the margins. Event `wuik-dismiss`. Use inline status for outcomes that must persist.
+`region.show({ message, variant?: "info"|"success"|"warning"|"error", duration? })` returns the toast. Toasts are `role="status"` (errors: `role="alert"`), auto-dismiss after `duration` ms (default 5000; `0` stays; errors stay unless a duration is given), pause on hover and focus, and always have a dismiss button, which Escape stands for while the focus is in the toast. `action: { label, onAction }` adds a button after the message (slot `action`; a secondary `<wuik-button>`): `onAction` runs on a click, then the toast goes ("Undo" after a delete). The region and a toast are never wider than the screen minus the margins. Event `wuik-dismiss`. Use inline status for outcomes that must persist.
 
 ### `<wuik-select>`
 
