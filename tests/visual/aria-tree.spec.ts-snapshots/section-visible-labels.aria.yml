@@ -1,0 +1,10 @@
+- text: Distance
+- slider "Distance": /\d+/
+- text: /\d+ Tint/
+- textbox "Tint": "#2563eb"
+- text: Find an animation
+- searchbox "Find an animation": wal
+- button "Clear search": ✕
+- searchbox "Search"
+- heading "A titled panel" [level=3]
+- text: Its header is a heading of level 3.

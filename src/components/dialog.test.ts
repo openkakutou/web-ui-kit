@@ -558,4 +558,20 @@ describe("wuik-dialog", () => {
       expect(closeButton(dialog).getAttribute("part")).toBe("close-button");
     });
   });
+
+  describe("the host while open", () => {
+    it("has a box of its own (the whole window, out of the pointer's way), so a test tool does not report it hidden", () => {
+      const css = hostStyleText(mountDialog('<span slot="heading">x</span>'));
+      const rule = css.match(/:host\(\[open\]\)\s*{([^}]*)}/);
+      expect(rule).not.toBeNull();
+      expect(rule?.[1]).toContain("position: fixed");
+      expect(rule?.[1]).toContain("inset: 0");
+      expect(rule?.[1]).toContain("pointer-events: none");
+    });
+
+    it("gives the pointer back to the dialog itself", () => {
+      const css = hostStyleText(mountDialog('<span slot="heading">x</span>'));
+      expect(css).toMatch(/dialog\s*{[^}]*pointer-events:\s*auto/);
+    });
+  });
 });

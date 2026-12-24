@@ -263,13 +263,44 @@ describe("wuik-list-row", () => {
       expect(tooltipOf(host).hasAttribute("text")).toBe(false);
     });
 
-    it("leaves the second text and the end slot out of what the tooltip says", () => {
+    it("says the second text too, under the first, and leaves the end slot out", () => {
       const host = mountRow({ truncate: "" });
       host.innerHTML =
         'Standing<span slot="secondary">Played by states 0, 10</span><span slot="end">5</span>';
       cut(host, true);
       host.dispatchEvent(new Event("pointerenter"));
-      expect(tooltipOf(host).getAttribute("text")).toBe("Standing");
+      expect(tooltipOf(host).getAttribute("text")).toBe(
+        "Standing\nPlayed by states 0, 10",
+      );
+    });
+
+    it("shows the tooltip when only the second text is cut", () => {
+      const host = mountRow({ truncate: "" });
+      host.innerHTML =
+        'Standing<span slot="secondary">A second text that is much too long</span>';
+      cut(host, false);
+      const secondary = host.shadowRoot?.querySelector(
+        ".secondary",
+      ) as HTMLElement;
+      Object.defineProperty(secondary, "clientWidth", {
+        value: 100,
+        configurable: true,
+      });
+      Object.defineProperty(secondary, "scrollWidth", {
+        value: 260,
+        configurable: true,
+      });
+      host.dispatchEvent(new Event("pointerenter"));
+      expect(tooltipOf(host).getAttribute("text")).toBe(
+        "Standing\nA second text that is much too long",
+      );
+    });
+
+    it("keeps its line break in the tooltip", () => {
+      const host = mountRow({ truncate: "" });
+      const css =
+        tooltipOf(host).shadowRoot?.querySelector("style")?.textContent ?? "";
+      expect(css).toMatch(/\.tip\s*{[^}]*white-space:\s*pre-line/);
     });
 
     it("does not read the text twice: it is the button's name already, so the tooltip adds no description", () => {

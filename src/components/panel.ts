@@ -3,6 +3,9 @@
  * plus a body slot. Usable on its own, with no dependency on the layout
  * shell or any other component (backlog item 002).
  *
+ * `heading-level` (1 to 6, another value gives 2) makes the header a heading
+ * of that level, for a panel that titles a part of the page.
+ *
  * All visual styling comes from `--wuik-*` design tokens applied directly on
  * `:host`, so a consumer never needs to write CSS for it to look correct.
  */
@@ -46,6 +49,10 @@ TEMPLATE.innerHTML = `
 `;
 
 export class WuikPanelElement extends HTMLElement {
+  static get observedAttributes(): string[] {
+    return ["heading-level"];
+  }
+
   readonly #headerWrapper: HTMLElement;
   readonly #headerSlot: HTMLSlotElement;
 
@@ -64,6 +71,33 @@ export class WuikPanelElement extends HTMLElement {
 
   connectedCallback(): void {
     this.#syncHeaderVisibility();
+    this.#syncHeadingRole();
+  }
+
+  attributeChangedCallback(): void {
+    this.#syncHeadingRole();
+  }
+
+  /** `heading-level="1"`–`"6"` (another value gives 2) makes the header a heading of that level. */
+  #syncHeadingRole(): void {
+    const requested = this.getAttribute("heading-level");
+    if (requested === null) {
+      this.#headerWrapper.removeAttribute("role");
+      this.#headerWrapper.removeAttribute("aria-level");
+      return;
+    }
+    const level = Number(requested);
+    let ariaLevel = "2";
+    if (
+      requested.trim() !== "" &&
+      Number.isInteger(level) &&
+      level >= 1 &&
+      level <= 6
+    ) {
+      ariaLevel = String(level);
+    }
+    this.#headerWrapper.setAttribute("role", "heading");
+    this.#headerWrapper.setAttribute("aria-level", ariaLevel);
   }
 
   #syncHeaderVisibility(): void {

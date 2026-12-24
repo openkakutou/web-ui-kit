@@ -41,6 +41,9 @@ const SECTIONS = [
   "section-compact-error",
   "section-progress-empty",
   "section-toast-action",
+  "section-code-field",
+  "section-field-pair",
+  "section-visible-labels",
 ];
 
 test.beforeEach(async ({ page }) => {

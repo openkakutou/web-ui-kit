@@ -23,6 +23,9 @@ The package ships its type declarations: `types` and the `types` condition of `e
 | `TabChangeDetail` | TypeScript type (type-only export): the `detail` of `wuik-tab-change` | `src/components/tabs.ts` |
 | `WuikAppShellElement` | custom element class (`<wuik-app-shell>`) | `src/components/app-shell.ts` |
 | `WuikFileDropZoneElement` | custom element class (`<wuik-file-drop-zone>`) | `src/components/file-drop-zone.ts` |
+| `WuikCodeFieldElement` | custom element class (`<wuik-code-field>`) | `src/components/code-field.ts` |
+| `CodeToken`, `CodeProblem` | TypeScript types (type-only export) | `src/components/code-field.ts` |
+| `WuikFieldPairElement` | custom element class (`<wuik-field-pair>`) | `src/components/field-pair.ts` |
 | `WuikFileButtonElement` | custom element class (`<wuik-file-button>`) | `src/components/file-button.ts` |
 | `WuikTagElement` | custom element class (`<wuik-tag>`) | `src/components/tag.ts` |
 | `WuikSliderElement` | custom element class (`<wuik-slider>`) | `src/components/slider.ts` |
@@ -64,7 +67,7 @@ Native Web Components. Each is usable standalone or composed with the others; no
 
 ### `<wuik-panel>`
 
-A titled container.
+A titled container. `heading-level="1"`–`"6"` (any other value gives 2) makes the header a heading of that level (`role="heading"`, `aria-level`), for a panel that titles a part of the page; without it the header is plain text.
 
 | Slot | Content |
 |---|---|
@@ -90,6 +93,7 @@ Behavior:
 - Full ARIA tabs pattern: `role="tablist"`/`"tab"`/`"tabpanel"`, `aria-selected`, `aria-controls` on each tab, and each panel named by its `label` as `aria-label` (an `aria-labelledby` to the tab cannot cross from the page's tree into the strip's shadow tree). `aria-orientation="vertical"` is set on the tablist in vertical orientation and omitted otherwise (the ARIA default for a tablist is already horizontal) — see `.vibe/decisions/020-tabs-vertical-orientation-and-baseline-shift-avoidance.md`.
 - If the tab or its panel held focus when the selection changes, focus follows to the newly selected tab button rather than being lost.
 - A horizontal strip with more tabs than fit scrolls, fades the edge that hides tabs (start, end or both) until it is scrolled to that end, and shows an arrow button at each end that scrolls it by three quarters of its width (at once, not smoothly, under `prefers-reduced-motion: reduce`). The arrow on a side with nothing more is disabled. The arrows are for the pointer and the finger: they are out of the Tab order and `aria-hidden`, since the arrow keys of the tabs reach every tab and keep the selected one in view. A vertical strip has the fade only.
+- A tab's text follows the `label` attribute of its panel when it changes (an observer on each panel): an app relabels with `panel.setAttribute("label", …)`, no writing into the strip's shadow root. The tab, its selection and its focus stay in place, and the panel's own name follows.
 - The app selects with `select(index)` or the `selectedIndex` property (which also reads the current index, user's choices included). That never moves the focus, scrolls the tab into view, ignores an index that is not a tab (no wrap-around, unlike the arrow keys) and the tab already selected, and does nothing while there are no panels.
 
 | Event | Detail | Fired when |
@@ -171,7 +175,7 @@ A button that opens the browser's file chooser, for a toolbar or a panel where a
 
 ### `<wuik-slider>`
 
-Wraps a native `<input type="range">` with a value readout.
+Wraps a native `<input type="range">` with a value readout. `show-label` draws `label` as text over the slider, which it then names (a `<label for>`); without it `label` is the `aria-label` only.
 
 | Attribute | Meaning |
 |---|---|
@@ -190,7 +194,7 @@ The `formatValue` property (`(value: number) => string`, `null` to remove) repla
 
 ### `<wuik-color-picker>`
 
-Wraps a native `<input type="color">` plus optional preset swatch buttons.
+Wraps a native `<input type="color">` plus optional preset swatch buttons. `show-label` draws `label` as text over the control, which it then names; without it `label` is the `aria-label` only.
 
 | Attribute | Meaning |
 |---|---|
@@ -250,9 +254,9 @@ Wraps a native `<input>` (`type="text"`, or `type="number"` via the `type` attri
 | `value` | The field's current value. Setting this attribute (or the `.value` property, which reflects onto it) resets the touched state, so a programmatic reset clears any stale invalid state too. |
 | `error` | A consumer-supplied validation message (e.g. a server-side rejection). Shown immediately regardless of touched state, and always takes priority over the built-in required check. An empty/blank value falls back to the built-in check. |
 | `disabled` | Forwarded to the native input. A disabled field never shows the invalid state, even if required and empty. |
-| `type` | `text` (default), `number` or `search`; any other value falls back to `text`. `search` is a native search input (role `searchbox`) with a clear button: it shows while there is text, is named `t("forms.textInputClearSearch", "Clear search")`, empties the field, puts the focus back in it and emits `wuik-input` and `wuik-change` with `""`. Escape does the same while there is text; on an empty search Escape is left to the page (a dialog around it). The browser's own cross is hidden. In `number` mode the native input is `type="number"` (role `spinbutton`, ArrowUp/ArrowDown stepping). Switching it live keeps the typed value. |
+| `type` | `text` (default), `number` or `search`; any other value falls back to `text`. `search` is a native search input (role `searchbox`) with a clear button: it shows while there is text, is named `t("forms.textInputClearSearch", "Clear search")`, empties the field, puts the focus back in it and emits `wuik-input` and `wuik-change` with `""`. Escape does the same while there is text; on an empty search Escape is left to the page (a dialog around it). The browser's own cross is hidden, and a magnifier is drawn at the start of the field (borders only, no font or image). In `number` mode the native input is `type="number"` (role `spinbutton`, ArrowUp/ArrowDown stepping). Switching it live keeps the typed value. |
 | `min`, `max`, `step` | Number mode only: forwarded to the native input. After the field is blurred, a non-empty value that is not a finite number, is below `min` or above `max` shows the invalid state (reason `range`) with a localized message adapted to which bounds exist. An empty non-required value stays valid; a custom `error` still wins. |
-| `compact` | A short field for a table's cell: 24 px tall (the minimum target size of [WCAG 2.2, 2.5.8](https://www.w3.org/TR/WCAG22/#target-size-minimum)), narrower padding, no spin buttons (ArrowUp/ArrowDown still step a number). It takes the width its host is given (`style="width: 4rem"`). An error message is not drawn in the layout under it: it is read out through `aria-describedby`, drawn as a bubble under the field while the pointer is on it or the focus is in it, and the red outline always shows. |
+| `compact` | A short field for a table's cell: 24 px tall (the minimum target size of [WCAG 2.2, 2.5.8](https://www.w3.org/TR/WCAG22/#target-size-minimum)), narrower padding, no spin buttons (ArrowUp/ArrowDown still step a number). It takes the width its host is given (`style="width: 4rem"`). An error message is not drawn in the layout under it: it is read out through `aria-describedby`, drawn as a bubble under the field while the pointer is on it or the focus is in it, shifted sideways back into the window (an 8px gap) when the field is near an edge, and the red outline always shows. |
 | `aria-label` | Names the native input, for a field with no visible `label` (a cell under a column header says what, not which row: "Frame 3 duration"). |
 | `inputmode` | Forwarded to the native input if set. Otherwise in number mode: `numeric` when `step` is absent or a positive integer, `decimal` for any other step (e.g. `0.1`, `any`); nothing in text mode. |
 
@@ -321,7 +325,7 @@ Grouped navigation for editors with several sections.
 
 ### `<wuik-list-row>`
 
-28 px list row (taller when it has a second text). Attributes `selected` (→ `aria-current="true"`, accent bar), `disabled`, `aria-disabled="true"` (unavailable but still focusable: ignores activation, dimmed with a dotted underline so it is not colour alone; `disabled` wins if both are set), `expandable` (disclosure with `aria-expanded`), `expanded`. Slots: default, `secondary` (a second, quieter text under the main one, one line cut with an ellipsis, read as part of the row's name) and `end`. `truncate` keeps the main text on one line cut with an ellipsis and shows the whole text in a tooltip (pointer or focus) only while it is cut, in place of a native `title`; the button's name is the whole text already, so the tooltip adds no description. `heading-level="1"`–`"6"` (any other value gives 2) puts the row's button inside a heading of that level, as in the [accordion pattern](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/): the header of a group that opens and closes, listed by screen readers among the headings. The row does not know the content it opens: `aria-controls` cannot cross a shadow root, so hide that content with `hidden` on the `wuik-toggle` event. Event `wuik-toggle` (`detail.expanded`) when an expandable row is toggled.
+28 px list row (taller when it has a second text). Attributes `selected` (→ `aria-current="true"`, accent bar), `disabled`, `aria-disabled="true"` (unavailable but still focusable: ignores activation, dimmed with a dotted underline so it is not colour alone; `disabled` wins if both are set), `expandable` (disclosure with `aria-expanded`), `expanded`. Slots: default, `secondary` (a second, quieter text under the main one, one line cut with an ellipsis, read as part of the row's name) and `end`. `truncate` keeps the main text on one line cut with an ellipsis and shows the whole text in a tooltip (pointer or focus) only while it is cut (either line), the second text under the first, in place of a native `title`; the button's name is the whole text already, so the tooltip adds no description. `heading-level="1"`–`"6"` (any other value gives 2) puts the row's button inside a heading of that level, as in the [accordion pattern](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/): the header of a group that opens and closes, listed by screen readers among the headings. The row does not know the content it opens: `aria-controls` cannot cross a shadow root, so hide that content with `hidden` on the `wuik-toggle` event. Event `wuik-toggle` (`detail.expanded`) when an expandable row is toggled.
 
 ### `attachListNavigation(list, options?)`
 
@@ -339,6 +343,26 @@ Rows that are `hidden`, or inside a `hidden` part of the list (a closed group, a
 |---|---|
 | `preferredRow: () => HTMLElement \| null` | The row that holds the tab stop before any has been used (the selected one), when it is visible. A row the app marks with the `selected` attribute takes the tab stop too, as long as the focus is not in the list (with several selected rows, the one holding it keeps it, else the first visible one gets it), so an app that selects from its own code needs nothing more. |
 | `onChoose: (rows: HTMLElement[]) => void` | Turns the keys into a selection, as in the [multi-select listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/examples/listbox-scrollable/): a move or a search chooses the row it lands on; with Shift and an arrow, Home or End, the range from the anchor (the row last clicked, or moved to without Shift) to it; Ctrl+A or Cmd+A every visible row. Without `onChoose` the keys only move the focus and leave Ctrl, Cmd and Alt combinations to the page. Click handling, and Shift+click or Ctrl+click, stay the app's; a Shift+click does not move the anchor. |
+
+### `<wuik-code-field>`
+
+`<wuik-code-field label="Script" [value] [readonly]>`: a text field for code, drawn after character-editor's `code-editor.ts`. Line numbers; a coloured layer under a transparent `<textarea>` (the caret, the selection, the keyboard and the screen reader are the browser's own, the layer and the numbers are `aria-hidden`); the line a problem names marked.
+
+| Member | Meaning |
+|---|---|
+| `label` | The textarea's name (a warning, and no made-up name, without it). |
+| `value` (attribute and property), `readonly` | The text; read-only says so under the field. |
+| `highlight` (property) | `(text) => { text: string; type?: "comment" \| "string" \| "number" \| "keyword" \| "function" }[]`: the app's colouring. The kit colours the types with `--wuik-syntax-*` (both themes, each ≥ 4.5:1 on the surface; comments are also italic and keywords bold); another type is plain. The tokens must add up to the text exactly, else (or when it throws) the field draws plain: the layer cannot drift from the caret. |
+| `setProblem({ line, message } \| null)` | Marks the line (from 1; `null` for none; past the end marks none), says "Line 3: message" under the field as `role="alert"`, sets `aria-invalid` and `aria-describedby`. |
+| `focus()` | Focuses the textarea. |
+| Event `wuik-input` | `detail: { value }` on each change of the text. |
+| Events `wuik-undo`, `wuik-redo` | Cancelable, sent for Ctrl or Cmd with Z, or Y or Shift+Z. An app with its own history calls `preventDefault()`, and the browser's undo does not run; an app that does not listen keeps it. |
+
+Keyboard: Tab types a tab; Escape, then Tab, leaves the field (a Tab that cannot leave is a keyboard trap, WCAG 2.1.2; the hint under the field says so, in the language in use). Shift+Tab, a Tab with a modifier and the Tab of a read-only field are the browser's. The height is `--wuik-code-field-height` (default `clamp(12rem, 45vh, 32rem)`).
+
+### `<wuik-field-pair>`
+
+`<wuik-field-pair label="Position" [first] [second] [first-label="X"] [second-label="Y"] [min] [max] [step] [disabled] [error]>`: two short number boxes on one row with one name for both (a position, a range, a size), as three editors made by hand. A `role="group"` named by `label` (also drawn as text); each box is a compact `<wuik-text-input type="number">` named by its caption (drawn beside it, hidden from assistive technology). `min`, `max`, `step`, `disabled` and `error` go to both boxes. `first` and `second` (attributes and properties) are the boxes' strings; `wuik-input` (as a box is typed in) and `wuik-change` (when one is left) carry `detail: { first, second }`, the boxes' own events stopping inside. `focus()` focuses the first box. A box is `--wuik-field-pair-box-width` wide (default 4.5rem).
 
 ### `<wuik-badge>`
 
@@ -393,6 +417,7 @@ A modal dialog/popup built on a real `<dialog>` element. Calls the browser's nat
 
 | Attribute/property | Meaning |
 |---|---|
+| (host while open) | The open dialog is in the browser's top layer, so its host used to have no box and Playwright called it hidden: while `open`, the host covers the window and lets the pointer through (the dialog takes it back), so `expect(dialog).toBeVisible()` is true. |
 | `close-label` | The accessible name of the close button, "Close" (in the active language) by default; a blank value is ignored. The button is also the part `close-button` (`wuik-dialog::part(close-button)`). |
 | `open` (attribute, reflected) / `.open` (property) | Whether the dialog is open. Setting it directly is equivalent to calling `showModal()`/`close()`. |
 | `autofocus` (on a descendant of the dialog) | The element that gets the focus when the dialog opens, instead of the first focusable one: put it on the safe choice of a confirmation (`<wuik-button autofocus>Stay</wuik-button>`), as the [modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) advises. On a custom element that holds its own button the focus goes to that button. A hidden or disabled one is skipped and the first focusable element is used. |
@@ -640,7 +665,7 @@ A native `<select>` in shadow DOM listing every locale from `getSupportedLocales
 document.querySelector("wuik-locale-switcher").i18n = myI18nInstance;
 ```
 
-Reassigning `i18n` re-renders the full option list; the switcher also re-renders just its current selection (not the whole list) on the instance's own `"languageChanged"` event, so a locale switch made elsewhere (another switcher instance, or `instance.changeLanguage()` called directly) stays reflected without flicker. Supports an optional `label` attribute forwarded to the select's `aria-label` (omitted → none fabricated, same convention as `<wuik-slider>`/`<wuik-color-picker>`) and a `disabled` attribute. Dispatches `wuik-change` as a `CustomEvent<{ value: string }>` (the newly selected locale code) on every user selection. `color-scheme` (light/dark, keyed off `data-theme`) is declared once in `src/tokens/colors.css` and inherits into every component's shadow tree, including this one — so the browser's own dropdown-panel chrome (outside this kit's CSS reach) doesn't render mismatched against the active theme.
+Reassigning `i18n` re-renders the full option list; the switcher also re-renders just its current selection (not the whole list) on the instance's own `"languageChanged"` event, so a locale switch made elsewhere (another switcher instance, or `instance.changeLanguage()` called directly) stays reflected without flicker. Supports an optional `label` attribute forwarded to the select's `aria-label`; without one the select is named "Language" ("Langue" in French, from the kit's catalog and following the language), since what the control does is known and a `disabled` attribute. Dispatches `wuik-change` as a `CustomEvent<{ value: string }>` (the newly selected locale code) on every user selection. `color-scheme` (light/dark, keyed off `data-theme`) is declared once in `src/tokens/colors.css` and inherits into every component's shadow tree, including this one — so the browser's own dropdown-panel chrome (outside this kit's CSS reach) doesn't render mismatched against the active theme.
 
 ## Design tokens (`src/tokens/`)
 
@@ -670,6 +695,11 @@ Semantic tokens only — no separate primitive/raw-hue layer exists yet (kept ou
 | `--wuik-color-focus` | `#b45309` | `#f59e0b` |
 | `--wuik-color-annotation-1` | `#c2181b` | `#ff6b6b` |
 | `--wuik-color-annotation-2` | `#0b6fa4` | `#4cc9f0` |
+| `--wuik-syntax-comment` | `#5f5b57` | `#a4a4b0` |
+| `--wuik-syntax-string` | `#8a4b00` | `#fcd34d` |
+| `--wuik-syntax-number` | `#0b6fa4` | `#7dd3fc` |
+| `--wuik-syntax-keyword` | `#6d28d9` | `#c4a1ff` |
+| `--wuik-syntax-function` | `#15803d` | `#4ade80` |
 
 Every (background, foreground) pair used by a component as rendered text — `bg`/`text`, `surface`/`text`, `bg`/`text-secondary`, `surface`/`text-secondary`, `accent`/`text-on-accent`, `danger`/`text-on-danger` — is verified in `src/tokens/index.test.ts` to meet WCAG AA contrast (>= 4.5:1) for normal text, in both themes. The focus ring is separately verified for non-text contrast (>= 3:1) against `bg` and `surface`, the only ambient backgrounds it renders against.
 

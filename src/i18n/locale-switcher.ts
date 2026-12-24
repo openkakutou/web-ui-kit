@@ -14,7 +14,7 @@
  */
 
 import type { i18n as I18nInstance } from "i18next";
-import { getSupportedLocales } from "./i18n.ts";
+import { getSupportedLocales, t } from "./i18n.ts";
 import { localeDisplayName } from "./locale-names.ts";
 
 const TEMPLATE = document.createElement("template");
@@ -72,6 +72,7 @@ export class WuikLocaleSwitcherElement extends HTMLElement {
 
   readonly #handleLanguageChanged = (): void => {
     this.#renderSelection();
+    this.#renderAttributes();
   };
 
   readonly #handleChange = (): void => {
@@ -118,11 +119,16 @@ export class WuikLocaleSwitcherElement extends HTMLElement {
   }
 
   #renderAttributes(): void {
+    // Named Language when the app gives no label of its own: what the
+    // control does is known, so a default is not an invented name.
     const label = this.getAttribute("label");
     if (label) {
       this.#select.setAttribute("aria-label", label);
     } else {
-      this.#select.removeAttribute("aria-label");
+      this.#select.setAttribute(
+        "aria-label",
+        t("localeSwitcher.label", "Language"),
+      );
     }
     this.#select.disabled = this.hasAttribute("disabled");
   }

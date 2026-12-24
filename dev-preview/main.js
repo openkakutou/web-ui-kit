@@ -30,6 +30,8 @@ import "../src/components/toast.ts";
 import "../src/theme/theme-switch.ts";
 import "../src/components/progress.ts";
 import "../src/components/empty-state.ts";
+import "../src/components/code-field.ts";
+import "../src/components/field-pair.ts";
 import { attachListNavigation } from "../src/components/list-navigation.ts";
 import { initI18n } from "../src/i18n/i18n.ts";
 import { ShortcutManager } from "../src/shortcuts/shortcut-manager.ts";
@@ -688,3 +690,52 @@ app.insertAdjacentHTML(
   </div>
 `,
 );
+
+// Backlog item 041 (kit 0.29): a code field, paired fields, visible labels.
+app.insertAdjacentHTML(
+  "beforeend",
+  `
+  <h2>Code field</h2>
+  <div id="section-code-field" style="max-width: 520px;">
+    <wuik-code-field id="code-demo" label="Script" style="--wuik-code-field-height: 11rem;" value="# A state's controllers\nChangeState{\n  value = 200\n  trigger1 = time = 12\n}\nif var(1) > 3 { name = &quot;hit&quot; }"></wuik-code-field>
+  </div>
+
+  <h2>Paired fields</h2>
+  <div id="section-field-pair" style="display: flex; flex-direction: column; gap: 12px; max-width: 360px;">
+    <wuik-field-pair label="Position" first="160" second="-24" min="-999" max="999"></wuik-field-pair>
+    <wuik-field-pair label="Range" first-label="from" second-label="to" first="0" second="56"></wuik-field-pair>
+    <wuik-field-pair label="Camera bounds" first-label="left" second-label="right" first="40" second="10" error="Left is after right."></wuik-field-pair>
+    <wuik-field-pair label="Locked" first="1" second="2" disabled></wuik-field-pair>
+  </div>
+
+  <h2>Visible labels, search, panel heading</h2>
+  <div id="section-visible-labels" style="display: flex; flex-direction: column; gap: 14px; max-width: 420px;">
+    <wuik-slider label="Distance" show-label min="0" max="100" value="40"></wuik-slider>
+    <wuik-color-picker label="Tint" show-label value="#2563eb"></wuik-color-picker>
+    <wuik-text-input type="search" label="Find an animation" value="wal"></wuik-text-input>
+    <wuik-text-input type="search" aria-label="Search" placeholder="Search…"></wuik-text-input>
+    <wuik-panel heading-level="3"><span slot="header">A titled panel</span>Its header is a heading of level 3.</wuik-panel>
+  </div>
+`,
+);
+
+document.querySelector("#code-demo").highlight = (text) => {
+  const tokens = [];
+  const pattern =
+    /(#[^\n]*)|("[^"\n]*")|(\b\d+\b)|(\b(?:if|else)\b)|(\b[A-Za-z]+(?=\{))/g;
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    if (match.index > last)
+      tokens.push({ text: text.slice(last, match.index) });
+    const types = ["comment", "string", "number", "keyword", "function"];
+    const type =
+      types[[1, 2, 3, 4, 5].findIndex((i) => match[i] !== undefined)];
+    tokens.push({ text: match[0], type });
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) tokens.push({ text: text.slice(last) });
+  return tokens;
+};
+document
+  .querySelector("#code-demo")
+  .setProblem({ line: 3, message: "Expected a number." });

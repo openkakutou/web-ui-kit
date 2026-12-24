@@ -78,16 +78,24 @@ describe("<wuik-locale-switcher>", () => {
     expect(select.options.length).toBe(optionCountBefore);
   });
 
-  it("forwards the label attribute to the select's accessible name, and fabricates none when omitted", async () => {
+  it("names the select Language when no label is given, in the active language, and forwards the label attribute when there is one", async () => {
+    const instance = await makeInstance();
+    await instance.changeLanguage("en");
     const switcher = new WuikLocaleSwitcherElement();
+    switcher.i18n = instance;
     document.body.appendChild(switcher);
     const select = switcher.shadowRoot?.querySelector(
       "select",
     ) as HTMLSelectElement;
 
-    expect(select.hasAttribute("aria-label")).toBe(false);
+    expect(select.getAttribute("aria-label")).toBe("Language");
+    await instance.changeLanguage("fr");
+    expect(select.getAttribute("aria-label")).toBe("Langue");
+    await instance.changeLanguage("en");
 
-    switcher.setAttribute("label", "Language");
+    switcher.setAttribute("label", "Langue de l'interface");
+    expect(select.getAttribute("aria-label")).toBe("Langue de l'interface");
+    switcher.removeAttribute("label");
     expect(select.getAttribute("aria-label")).toBe("Language");
 
     document.body.removeChild(switcher);

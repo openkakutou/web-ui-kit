@@ -34,6 +34,8 @@ import {
 } from "./text-input-validation.ts";
 
 let nextInstanceId = 0;
+/** The least room left between a compact field's message bubble and the edge of the window. */
+const BUBBLE_GAP_PX = 8;
 
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
@@ -91,7 +93,39 @@ TEMPLATE.innerHTML = `
     }
 
     input[type="search"] {
+      padding-left: calc(var(--wuik-space-3) + 1.25rem);
       padding-right: calc(var(--wuik-control-height) - var(--wuik-space-1));
+    }
+
+    /* A magnifier drawn with borders: a ring and its handle, no font or image to load. */
+    .search-icon {
+      position: absolute;
+      top: 50%;
+      left: var(--wuik-space-3);
+      width: 0.6rem;
+      height: 0.6rem;
+      box-sizing: border-box;
+      border: 2px solid var(--wuik-color-text-muted);
+      border-radius: 50%;
+      transform: translateY(-65%);
+      pointer-events: none;
+    }
+
+    .search-icon::after {
+      content: "";
+      position: absolute;
+      top: 100%;
+      left: 100%;
+      width: 2px;
+      height: 0.3rem;
+      margin: -2px 0 0 -3px;
+      background: var(--wuik-color-text-muted);
+      transform: rotate(-45deg);
+      transform-origin: top;
+    }
+
+    .search-icon[hidden] {
+      display: none;
     }
 
     .clear {
@@ -186,6 +220,7 @@ TEMPLATE.innerHTML = `
     :host([compact]:hover) .error,
     :host([compact]:focus-within) .error {
       z-index: 1000;
+      transform: translateX(var(--wuik-error-shift, 0px));
       width: max-content;
       max-width: 16rem;
       height: auto;
@@ -205,6 +240,7 @@ TEMPLATE.innerHTML = `
       <span class="label-text"></span><span class="required-marker" aria-hidden="true" hidden> *</span>
     </label>
     <div class="control">
+      <span class="search-icon" aria-hidden="true" hidden></span>
       <input type="text" />
       <button class="clear" type="button" hidden>✕</button>
     </div>
@@ -237,6 +273,7 @@ export class WuikTextInputElement extends HTMLElement {
   readonly #label: HTMLLabelElement;
   readonly #labelText: HTMLElement;
   readonly #requiredMarker: HTMLElement;
+  readonly #searchIcon: HTMLElement;
   readonly #input: HTMLInputElement;
   readonly #clear: HTMLButtonElement;
   readonly #hint: HTMLElement;
@@ -254,6 +291,7 @@ export class WuikTextInputElement extends HTMLElement {
     this.#requiredMarker = shadow.querySelector(
       ".required-marker",
     ) as HTMLElement;
+    this.#searchIcon = shadow.querySelector(".search-icon") as HTMLElement;
     this.#input = shadow.querySelector("input") as HTMLInputElement;
     this.#clear = shadow.querySelector(".clear") as HTMLButtonElement;
     this.#hint = shadow.querySelector(".hint") as HTMLElement;
@@ -269,6 +307,8 @@ export class WuikTextInputElement extends HTMLElement {
     this.#input.addEventListener("change", this.#handleChange);
     this.#input.addEventListener("blur", this.#handleBlur);
     this.#input.addEventListener("keydown", this.#handleKeydown);
+    this.addEventListener("focusin", this.#keepBubbleInWindow);
+    this.addEventListener("pointerenter", this.#keepBubbleInWindow);
     this.#clear.addEventListener("click", this.#handleClear);
   }
 
@@ -411,6 +451,7 @@ export class WuikTextInputElement extends HTMLElement {
       nativeType = "search";
     }
     this.#input.type = nativeType;
+    this.#searchIcon.hidden = !this.#isSearch;
     for (const name of ["min", "max", "step"]) {
       const value = this.getAttribute(name);
       if (isNumber && value !== null) {
@@ -546,6 +587,31 @@ export class WuikTextInputElement extends HTMLElement {
         composed: true,
       }),
     );
+  };
+
+  /**
+   * A compact field's message is a bubble under it, and a cell near the right
+   * of a table (or a narrow screen) would push it out of the window: it is
+   * shifted back in, an 8px gap, measured each time the focus or the pointer
+   * comes in.
+   */
+  readonly #keepBubbleInWindow = (): void => {
+    if (
+      !this.hasAttribute("compact") ||
+      !this.#wrapper.classList.contains("is-invalid")
+    ) {
+      return;
+    }
+    this.#error.style.setProperty("--wuik-error-shift", "0px");
+    const rect = this.#error.getBoundingClientRect();
+    const rightLimit = document.documentElement.clientWidth - BUBBLE_GAP_PX;
+    let shift = 0;
+    if (rect.left < BUBBLE_GAP_PX) {
+      shift = BUBBLE_GAP_PX - rect.left;
+    } else if (rect.right > rightLimit) {
+      shift = rightLimit - rect.right;
+    }
+    this.#error.style.setProperty("--wuik-error-shift", `${shift}px`);
   };
 
   readonly #clearText = (): void => {

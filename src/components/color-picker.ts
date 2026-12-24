@@ -17,6 +17,8 @@ import {
   parsePalette,
 } from "./color-picker-color.ts";
 
+let nextInstanceId = 0;
+
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
   <style>
@@ -28,6 +30,16 @@ TEMPLATE.innerHTML = `
     }
 
     :host([hidden]) {
+      display: none;
+    }
+
+    .label {
+      display: block;
+      margin-bottom: var(--wuik-space-1);
+      font-size: var(--wuik-font-size-sm);
+    }
+
+    .label[hidden] {
       display: none;
     }
 
@@ -97,6 +109,7 @@ TEMPLATE.innerHTML = `
     }
   </style>
   <div class="wrapper">
+    <label class="label" hidden></label>
     <input type="color" />
     <div class="swatches"></div>
     <span class="error" role="status"></span>
@@ -105,9 +118,10 @@ TEMPLATE.innerHTML = `
 
 export class WuikColorPickerElement extends HTMLElement {
   static get observedAttributes(): string[] {
-    return ["value", "palette", "disabled", "label"];
+    return ["value", "palette", "disabled", "label", "show-label"];
   }
 
+  readonly #label: HTMLLabelElement;
   readonly #wrapper: HTMLElement;
   readonly #input: HTMLInputElement;
   readonly #swatches: HTMLElement;
@@ -118,12 +132,17 @@ export class WuikColorPickerElement extends HTMLElement {
     super();
     const shadow = this.attachShadow({ mode: "open" });
     shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    this.#label = shadow.querySelector("label.label") as HTMLLabelElement;
     this.#wrapper = shadow.querySelector(".wrapper") as HTMLElement;
     this.#input = shadow.querySelector(
       'input[type="color"]',
     ) as HTMLInputElement;
     this.#swatches = shadow.querySelector(".swatches") as HTMLElement;
     this.#error = shadow.querySelector(".error") as HTMLElement;
+
+    const id = `wuik-color-picker-${nextInstanceId++}`;
+    this.#input.id = id;
+    this.#label.htmlFor = id;
 
     this.#input.addEventListener("input", this.#handleInputChange);
   }
@@ -163,8 +182,13 @@ export class WuikColorPickerElement extends HTMLElement {
     const { value, invalid } = normalizeHexColor(this.getAttribute("value"));
     this.#input.value = value;
 
-    const label = this.getAttribute("label");
-    if (label) {
+    const label = this.getAttribute("label") ?? "";
+    // `show-label` draws the label as text over the control, which it then
+    // names; without it the label is the control's `aria-label` only.
+    const visible = this.hasAttribute("show-label") && label !== "";
+    this.#label.hidden = !visible;
+    this.#label.textContent = label;
+    if (label !== "" && !visible) {
       this.#input.setAttribute("aria-label", label);
     } else {
       this.#input.removeAttribute("aria-label");

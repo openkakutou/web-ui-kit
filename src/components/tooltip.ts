@@ -44,6 +44,8 @@ TEMPLATE.innerHTML = `
       line-height: var(--wuik-line-height-base);
       box-shadow: var(--wuik-shadow-overlay);
       pointer-events: auto;
+      /* A line break in the text stays one (a row's second text goes under its first). */
+      white-space: pre-line;
     }
 
     .tip[data-side="top"],

@@ -54,5 +54,13 @@
     "switchToDark": "Passer en mode sombre",
     "light": "Clair",
     "dark": "Sombre"
+  },
+  "localeSwitcher": {
+    "label": "Langue"
+  },
+  "codeField": {
+    "tabHint": "La touche Tab écrit une tabulation. Appuyez sur Échap, puis sur Tab, pour quitter le champ.",
+    "readOnly": "Lecture seule.",
+    "problemAtLine": "Ligne {{line}} : {{message}}"
   }
 }

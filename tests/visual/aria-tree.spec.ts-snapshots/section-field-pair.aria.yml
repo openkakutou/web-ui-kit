@@ -1,0 +1,18 @@
+- text: Position
+- group "Position":
+  - spinbutton "X": /\d+/
+  - spinbutton "Y": /-\d+/
+- text: Range
+- group "Range":
+  - spinbutton "from": "0"
+  - spinbutton "to": /\d+/
+- text: Camera bounds
+- group "Camera bounds":
+  - spinbutton "left" [invalid]: /\d+/
+  - status: Left is after right.
+  - spinbutton "right" [invalid]: /\d+/
+  - status: Left is after right.
+- text: Locked
+- group "Locked":
+  - spinbutton "X" [disabled]: "1"
+  - spinbutton "Y" [disabled]: "2"

@@ -806,4 +806,48 @@ describe("wuik-tabs + wuik-tab-panel", () => {
       expect(stripEl.classList.contains("has-overflow")).toBe(false);
     });
   });
+
+  describe("relabelling a tab", () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    it("follows the label attribute of its panel: the tab's text and the panel's name", async () => {
+      const tabs = mountTabs(TWO_TABS);
+      await flush();
+      const panel = tabs.querySelector("wuik-tab-panel") as HTMLElement;
+      panel.setAttribute("label", "Aperçu");
+      await flush();
+      expect(tabButtons(tabs)[0].textContent).toBe("Aperçu");
+      expect(panel.getAttribute("aria-label")).toBe("Aperçu");
+      expect(tabButtons(tabs)[1].textContent).toBe("History");
+    });
+
+    it("keeps the selection and the focus on the tab when its text changes", async () => {
+      const tabs = mountTabs(TWO_TABS);
+      await flush();
+      const buttons = tabButtons(tabs);
+      buttons[1].click();
+      buttons[1].focus();
+      const panel = tabs.querySelectorAll("wuik-tab-panel")[1] as HTMLElement;
+      panel.setAttribute("label", "Historique");
+      await flush();
+      expect(tabButtons(tabs)[1]).toBe(buttons[1]);
+      expect(buttons[1].getAttribute("aria-selected")).toBe("true");
+      expect(tabs.shadowRoot?.activeElement).toBe(buttons[1]);
+      expect(buttons[1].textContent).toBe("Historique");
+    });
+
+    it("also follows a panel added later", async () => {
+      const tabs = mountTabs(TWO_TABS);
+      await flush();
+      tabs.insertAdjacentHTML(
+        "beforeend",
+        '<wuik-tab-panel label="Third">3</wuik-tab-panel>',
+      );
+      await flush();
+      const added = tabs.querySelectorAll("wuik-tab-panel")[2] as HTMLElement;
+      added.setAttribute("label", "Troisième");
+      await flush();
+      expect(tabButtons(tabs)[2].textContent).toBe("Troisième");
+    });
+  });
 });

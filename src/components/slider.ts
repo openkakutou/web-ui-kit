@@ -9,13 +9,16 @@
  * min/max/step, or min >= max) falls back to sane defaults and shows a
  * visible invalid indicator rather than silently defaulting — a
  * well-formed value merely outside [min, max] is just clamped, like a
- * native range input. The number shown beside the slider can be hidden with
+ * native range input. `show-label` draws the `label` as text over the slider.
+ * The number shown beside the slider can be hidden with
  * `hide-readout` or replaced by a text from the `formatValue` property. See
  * `.vibe/decisions/007-form-input-components-shared-conventions.md`.
  */
 
 import { onLocaleChange, t } from "../i18n/i18n.ts";
 import { resolveSliderConfig } from "./slider-config.ts";
+
+let nextInstanceId = 0;
 
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
@@ -28,6 +31,16 @@ TEMPLATE.innerHTML = `
     }
 
     :host([hidden]) {
+      display: none;
+    }
+
+    .label {
+      display: block;
+      margin-bottom: var(--wuik-space-1);
+      font-size: var(--wuik-font-size-sm);
+    }
+
+    .label[hidden] {
       display: none;
     }
 
@@ -77,6 +90,7 @@ TEMPLATE.innerHTML = `
       display: block;
     }
   </style>
+  <label class="label" hidden></label>
   <div class="wrapper">
     <input type="range" />
     <span class="readout"></span>
@@ -86,9 +100,19 @@ TEMPLATE.innerHTML = `
 
 export class WuikSliderElement extends HTMLElement {
   static get observedAttributes(): string[] {
-    return ["min", "max", "step", "value", "disabled", "label", "hide-readout"];
+    return [
+      "min",
+      "max",
+      "step",
+      "value",
+      "disabled",
+      "label",
+      "show-label",
+      "hide-readout",
+    ];
   }
 
+  readonly #label: HTMLLabelElement;
   readonly #wrapper: HTMLElement;
   readonly #input: HTMLInputElement;
   readonly #readout: HTMLElement;
@@ -100,12 +124,17 @@ export class WuikSliderElement extends HTMLElement {
     super();
     const shadow = this.attachShadow({ mode: "open" });
     shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    this.#label = shadow.querySelector("label.label") as HTMLLabelElement;
     this.#wrapper = shadow.querySelector(".wrapper") as HTMLElement;
     this.#input = shadow.querySelector(
       'input[type="range"]',
     ) as HTMLInputElement;
     this.#readout = shadow.querySelector(".readout") as HTMLElement;
     this.#error = shadow.querySelector(".error") as HTMLElement;
+
+    const id = `wuik-slider-${nextInstanceId++}`;
+    this.#input.id = id;
+    this.#label.htmlFor = id;
 
     this.#input.addEventListener("input", this.#handleInput);
     this.#input.addEventListener("change", this.#handleChange);
@@ -181,8 +210,13 @@ export class WuikSliderElement extends HTMLElement {
     this.#showValue(String(config.value));
     this.#readout.hidden = this.hasAttribute("hide-readout");
 
-    const label = this.getAttribute("label");
-    if (label) {
+    const label = this.getAttribute("label") ?? "";
+    // `show-label` draws the label as text over the control, which it then
+    // names; without it the label is the control's `aria-label` only.
+    const visible = this.hasAttribute("show-label") && label !== "";
+    this.#label.hidden = !visible;
+    this.#label.textContent = label;
+    if (label !== "" && !visible) {
       this.#input.setAttribute("aria-label", label);
     } else {
       this.#input.removeAttribute("aria-label");

@@ -46,6 +46,9 @@ const THEMED_SECTIONS = [
   "section-compact-inputs",
   "section-list-navigation",
   "section-compact-error",
+  "section-code-field",
+  "section-field-pair",
+  "section-visible-labels",
   "section-progress-empty",
   "section-toast-action",
 ];

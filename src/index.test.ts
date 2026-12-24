@@ -16,6 +16,8 @@ describe("package entrypoint (src/index.ts)", () => {
       "wuik-viewport",
       "wuik-theme-switch",
       "wuik-progress",
+      "wuik-code-field",
+      "wuik-field-pair",
       "wuik-empty-state",
     ];
     for (const tag of tags) {

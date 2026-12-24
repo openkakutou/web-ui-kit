@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.0] - 2026-12-24
+
+### Added
+
+- `<wuik-code-field label>`: a field for code, after character-editor's `code-editor.ts`. Line numbers, a coloured layer under a transparent textarea (the caret, the selection and the screen reader are the browser's), a marked line and a message for a problem (`setProblem`), Tab that types a tab and Escape then Tab to leave, and cancelable `wuik-undo` and `wuik-redo` for an app that has its own history. The colouring is the app's (`highlight`: tokens of type comment, string, number, keyword or function); it falls back to plain text when the tokens do not add up to the text, so the layer never drifts from the caret.
+- The `--wuik-syntax-comment`, `-string`, `-number`, `-keyword` and `-function` colour tokens, in both themes, each measured at 4.5:1 or more on the surface.
+- `<wuik-field-pair label first second>`: two short number boxes on one row with one name for both (a position, a range), as three editors made by hand. `first-label` and `second-label` caption the boxes; `wuik-input` and `wuik-change` carry both values.
+- `<wuik-slider show-label>` and `<wuik-color-picker show-label>` draw their `label` as text over the control.
+- `<wuik-panel heading-level>` makes the panel's header a heading of that level.
+- `type="search"` draws a magnifier at the start of the field.
+- A tab follows the `label` attribute of its panel when it changes: no more writing into the tab strip's shadow root.
+
+### Changed
+
+- The error bubble of a compact `<wuik-text-input>` is shifted back into the window when the field is near an edge.
+- The tooltip of a cut `<wuik-list-row truncate>` says the second text too, under the first, and shows when only the second text is cut.
+- `<wuik-locale-switcher>` is named "Language" ("Langue") when the app gives no `label`.
+
+### Fixed
+
+- An open `<wuik-dialog>` is visible to Playwright (`toBeVisible()`): its host covered nothing, the dialog being in the browser's top layer; it now covers the window while open, the pointer going through it.
+
 ## [0.28.0] - 2026-12-24
 
 ### Added
@@ -298,7 +320,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Design tokens for color (with a light/dark pair), spacing, and typography, importable from the package's single CSS entrypoint. Dark mode is switched by setting `data-theme="dark"` on the page.
 
-[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.28.0...HEAD
+[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.0...HEAD
+[0.29.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.25.0...v0.26.0

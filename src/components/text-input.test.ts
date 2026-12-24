@@ -392,6 +392,104 @@ describe("wuik-text-input", () => {
       expect(css).toMatch(/:host\(\[compact\]\)\s*{[^}]*position:\s*relative/);
     });
 
+    describe("the bubble stays inside the window (an 8px gap)", () => {
+      const shiftOf = (el: Element) =>
+        errorEl(el).style.getPropertyValue("--wuik-error-shift");
+
+      function invalidCompact(): HTMLElement {
+        const el = mountTextInput({
+          type: "number",
+          compact: "",
+          required: "",
+          "aria-label": "D",
+        });
+        nativeInput(el).dispatchEvent(new Event("blur"));
+        return el;
+      }
+
+      function boxAt(el: Element, left: number, right: number) {
+        vi.spyOn(errorEl(el), "getBoundingClientRect").mockReturnValue({
+          left,
+          right,
+          top: 0,
+          bottom: 20,
+          x: left,
+          y: 0,
+          width: right - left,
+          height: 20,
+          toJSON() {},
+        });
+      }
+
+      beforeEach(() => {
+        Object.defineProperty(document.documentElement, "clientWidth", {
+          value: 390,
+          configurable: true,
+        });
+      });
+      afterEach(() => {
+        vi.restoreAllMocks();
+        Reflect.deleteProperty(document.documentElement, "clientWidth");
+      });
+
+      it("shifts back left a bubble that ends beyond the right edge, when the focus comes in", () => {
+        const el = invalidCompact();
+        boxAt(el, 300, 480);
+        el.dispatchEvent(new Event("focusin"));
+        expect(shiftOf(el)).toBe("-98px");
+      });
+
+      it("shifts right a bubble that starts left of the window, when the pointer comes on", () => {
+        const el = invalidCompact();
+        boxAt(el, -20, 150);
+        el.dispatchEvent(new Event("pointerenter"));
+        expect(shiftOf(el)).toBe("28px");
+      });
+
+      it("leaves a bubble that fits where it is", () => {
+        const el = invalidCompact();
+        boxAt(el, 50, 220);
+        el.dispatchEvent(new Event("focusin"));
+        expect(shiftOf(el)).toBe("0px");
+      });
+
+      it("measures again each time, forgetting an earlier shift", () => {
+        const el = invalidCompact();
+        boxAt(el, 300, 480);
+        el.dispatchEvent(new Event("focusin"));
+        boxAt(el, 50, 220);
+        el.dispatchEvent(new Event("pointerenter"));
+        expect(shiftOf(el)).toBe("0px");
+      });
+
+      it("does nothing for a field that is not compact or not invalid", () => {
+        const plain = mountTextInput({
+          type: "number",
+          required: "",
+          label: "D",
+        });
+        nativeInput(plain).dispatchEvent(new Event("blur"));
+        boxAt(plain, 300, 480);
+        plain.dispatchEvent(new Event("focusin"));
+        expect(shiftOf(plain)).toBe("");
+        const valid = mountTextInput({
+          type: "number",
+          compact: "",
+          value: "3",
+          "aria-label": "D",
+        });
+        boxAt(valid, 300, 480);
+        valid.dispatchEvent(new Event("focusin"));
+        expect(shiftOf(valid)).toBe("");
+      });
+
+      it("applies the shift through the bubble's transform", () => {
+        expect(hostStyleText(mountTextInput({ compact: "" }))).toContain(
+          "var(--wuik-error-shift, 0px)",
+        );
+      });
+    });
+
     it("has no title on any field: the message is the bubble, not a second tooltip", () => {
       const variants: Record<string, string>[] = [
         { type: "number", compact: "", required: "", "aria-label": "D" },
@@ -496,6 +594,24 @@ describe("wuik-text-input", () => {
     it("does not show a number's range message for a search", () => {
       const el = mountTextInput({ type: "search", value: "abc", min: "1" });
       expect(wrapperEl(el).classList.contains("is-invalid")).toBe(false);
+    });
+
+    it("draws a magnifier at the start of a search, out of the accessibility tree, and makes room for it", () => {
+      const el = mountTextInput({ type: "search", label: "Find" });
+      const icon = el.shadowRoot?.querySelector(".search-icon") as HTMLElement;
+      expect(icon.getAttribute("aria-hidden")).toBe("true");
+      expect(icon.hidden).toBe(false);
+      expect(hostStyleText(el)).toMatch(
+        /input\[type="search"\]\s*{[^}]*padding-left:/,
+      );
+    });
+
+    it("draws no magnifier for a field that is not a search, and follows the type", () => {
+      const el = mountTextInput({ label: "Name" });
+      const icon = el.shadowRoot?.querySelector(".search-icon") as HTMLElement;
+      expect(icon.hidden).toBe(true);
+      el.setAttribute("type", "search");
+      expect(icon.hidden).toBe(false);
     });
 
     it("hides the browser's own clear cross, which the field replaces", () => {

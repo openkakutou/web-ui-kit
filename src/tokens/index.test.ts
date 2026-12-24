@@ -24,6 +24,12 @@ const CONTRAST_PAIRS: Array<[background: string, foreground: string]> = [
   ["--wuik-color-surface", "--wuik-color-primary"],
   ["--wuik-color-surface", "--wuik-color-success"],
   ["--wuik-color-surface", "--wuik-color-warning"],
+  // The colours of code in a code field, drawn on the surface.
+  ["--wuik-color-surface", "--wuik-syntax-comment"],
+  ["--wuik-color-surface", "--wuik-syntax-string"],
+  ["--wuik-color-surface", "--wuik-syntax-number"],
+  ["--wuik-color-surface", "--wuik-syntax-keyword"],
+  ["--wuik-color-surface", "--wuik-syntax-function"],
 ];
 
 /**
@@ -63,6 +69,11 @@ const SEMANTIC_COLOR_TOKENS = [
   "--wuik-color-focus",
   "--wuik-color-annotation-1",
   "--wuik-color-annotation-2",
+  "--wuik-syntax-comment",
+  "--wuik-syntax-string",
+  "--wuik-syntax-number",
+  "--wuik-syntax-keyword",
+  "--wuik-syntax-function",
 ];
 
 const SPACING_TOKENS = [

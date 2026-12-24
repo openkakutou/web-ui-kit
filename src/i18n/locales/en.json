@@ -54,5 +54,13 @@
     "switchToDark": "Switch to dark mode",
     "light": "Light",
     "dark": "Dark"
+  },
+  "localeSwitcher": {
+    "label": "Language"
+  },
+  "codeField": {
+    "tabHint": "Tab types a tab. Press Escape, then Tab, to leave the field.",
+    "readOnly": "Read only.",
+    "problemAtLine": "Line {{line}}: {{message}}"
   }
 }

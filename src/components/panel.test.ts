@@ -96,4 +96,38 @@ describe("wuik-panel", () => {
       expect(css).not.toMatch(/#[0-9a-f]{3,8}/i);
     });
   });
+
+  describe("heading-level", () => {
+    const header = (panel: Element) =>
+      panel.shadowRoot?.querySelector(".header") as HTMLElement;
+
+    it("makes the header a heading of that level", () => {
+      const panel = mountPanel(
+        '<span slot="header">Settings</span><p>Body</p>',
+      );
+      expect(header(panel).hasAttribute("role")).toBe(false);
+      panel.setAttribute("heading-level", "3");
+      expect(header(panel).getAttribute("role")).toBe("heading");
+      expect(header(panel).getAttribute("aria-level")).toBe("3");
+    });
+
+    it("gives level 2 for a value that is not a level from 1 to 6, and none once the attribute is removed", () => {
+      const panel = mountPanel('<span slot="header">S</span>');
+      for (const bad of ["", "0", "7", "x", "2.5"]) {
+        panel.setAttribute("heading-level", bad);
+        expect(header(panel).getAttribute("aria-level")).toBe("2");
+      }
+      panel.removeAttribute("heading-level");
+      expect(header(panel).hasAttribute("role")).toBe(false);
+      expect(header(panel).hasAttribute("aria-level")).toBe(false);
+    });
+
+    it("is a heading from the start when the attribute is there at mount", () => {
+      const panel = document.createElement("wuik-panel");
+      panel.setAttribute("heading-level", "4");
+      panel.innerHTML = '<span slot="header">S</span>';
+      document.body.appendChild(panel);
+      expect(header(panel).getAttribute("aria-level")).toBe("4");
+    });
+  });
 });

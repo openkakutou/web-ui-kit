@@ -21,6 +21,9 @@
  * (an app may move focus into the panel). An activation of the already
  * selected tab is reported too. Nothing is emitted for the initial render.
  *
+ * A tab's text follows the `label` of its panel when it changes (no need to
+ * write into the strip's shadow root), the tab and its focus staying in place.
+ *
  * The app selects a tab with `select(index)` or the `selectedIndex` property
  * (read it too: it follows the user's choices). That reports the change with
  * `trigger: "api"` so a handler can tell it from a user's, never moves the
@@ -238,6 +241,12 @@ export class WuikTabsElement extends HTMLElement {
   #tabButtons: HTMLButtonElement[] = [];
   #selectedIndex = 0;
   #resizeObserver: ResizeObserver | undefined;
+  /** Watches the `label` of each panel: a tab's text is its panel's label, whenever it changes. */
+  readonly #labelObserver = new MutationObserver((records) => {
+    for (const record of records) {
+      this.#relabel(record.target as HTMLElement);
+    }
+  });
 
   constructor() {
     super();
@@ -270,6 +279,7 @@ export class WuikTabsElement extends HTMLElement {
   }
 
   disconnectedCallback(): void {
+    this.#labelObserver.disconnect();
     this.#resizeObserver?.disconnect();
     this.#resizeObserver = undefined;
   }
@@ -306,6 +316,13 @@ export class WuikTabsElement extends HTMLElement {
       );
 
     this.#panels = assigned;
+    this.#labelObserver.disconnect();
+    for (const panel of assigned) {
+      this.#labelObserver.observe(panel, {
+        attributes: true,
+        attributeFilter: ["label"],
+      });
+    }
     if (this.#selectedIndex >= assigned.length) {
       this.#selectedIndex = Math.max(0, assigned.length - 1);
     }
@@ -332,6 +349,19 @@ export class WuikTabsElement extends HTMLElement {
     this.#render();
     this.#updateScrollHint();
   };
+
+  /** Writes a panel's new `label` into its tab's text and its own name, leaving the tab (and its focus) in place. */
+  #relabel(panel: HTMLElement): void {
+    const index = this.#panels.indexOf(panel as WuikTabPanelElement);
+    const button = this.#tabButtons[index];
+    if (button === undefined) {
+      return;
+    }
+    const label = panel.getAttribute("label") ?? `Tab ${index + 1}`;
+    button.textContent = label;
+    panel.setAttribute("aria-label", label);
+    this.#updateScrollHint();
+  }
 
   /**
    * Marks the strip's start and/or end as hiding tabs. A remainder under one

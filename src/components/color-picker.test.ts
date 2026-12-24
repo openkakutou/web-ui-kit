@@ -167,4 +167,40 @@ describe("wuik-color-picker — localization", () => {
       "Valeur de couleur invalide — affichage de #000000 à la place.",
     );
   });
+
+  describe("show-label", () => {
+    const labelEl = (el: Element) =>
+      el.shadowRoot?.querySelector("label.label") as HTMLLabelElement;
+
+    it("names the control with a visible text label instead of an aria-label", () => {
+      const el = mountColorPicker({ label: "Tint", "show-label": "" });
+      expect(labelEl(el).hidden).toBe(false);
+      expect(labelEl(el).textContent).toBe("Tint");
+      expect(labelEl(el).htmlFor).toBe(nativeInput(el).id);
+      expect(nativeInput(el).id).not.toBe("");
+      expect(nativeInput(el).hasAttribute("aria-label")).toBe(false);
+    });
+
+    it("keeps the label hidden, as the control's aria-label, without show-label", () => {
+      const el = mountColorPicker({ label: "Tint" });
+      expect(labelEl(el).hidden).toBe(true);
+      expect(nativeInput(el).getAttribute("aria-label")).toBe("Tint");
+    });
+
+    it("follows the attributes as they change", () => {
+      const el = mountColorPicker({ label: "Tint", "show-label": "" });
+      el.setAttribute("label", "Other");
+      expect(labelEl(el).textContent).toBe("Other");
+      el.removeAttribute("show-label");
+      expect(labelEl(el).hidden).toBe(true);
+      expect(nativeInput(el).getAttribute("aria-label")).toBe("Other");
+      el.removeAttribute("label");
+      expect(nativeInput(el).hasAttribute("aria-label")).toBe(false);
+    });
+
+    it("shows nothing for show-label without a label", () => {
+      const el = mountColorPicker({ "show-label": "" });
+      expect(labelEl(el).hidden).toBe(true);
+    });
+  });
 });

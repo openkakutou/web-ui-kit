@@ -575,3 +575,37 @@ test.describe("on a 390 px wide screen", () => {
     expect(overflow).toBe(0);
   });
 });
+
+test("an open wuik-dialog is visible to the test tool: its host has a box, and the dialog still takes the pointer", async ({
+  page,
+}) => {
+  await expect(page.locator("#dialog-h3")).toBeHidden();
+  await page.evaluate(() => {
+    (
+      document.querySelector("#dialog-h3") as HTMLElement & {
+        showModal(): void;
+      }
+    ).showModal();
+  });
+  await expect(page.locator("#dialog-h3")).toBeVisible();
+  await page.locator("#dialog-h3 >> button.close").click();
+  await expect(page.locator("#dialog-h3")).toBeHidden();
+});
+
+test("a compact field's message bubble stays inside the window, even for a cell at the right edge", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    document.body.innerHTML =
+      '<div style="position: fixed; right: 2px; top: 100px;"><wuik-text-input id="edge" compact type="number" required aria-label="Duration" style="width: 64px;"></wuik-text-input></div>';
+  });
+  const input = page.locator("#edge >> input");
+  await input.focus();
+  await input.blur();
+  await input.focus();
+  const box = await page.locator("#edge >> .error").boundingBox();
+  if (!box) throw new Error("the bubble has no box");
+  const width = await page.evaluate(() => document.documentElement.clientWidth);
+  expect(box.x + box.width).toBeLessThanOrEqual(width);
+  expect(box.x).toBeGreaterThanOrEqual(0);
+});

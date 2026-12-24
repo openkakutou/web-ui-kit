@@ -12,7 +12,7 @@
  * ignores activation and is drawn dimmed with a dotted underline. `disabled`
  * wins when both are set. `truncate` keeps the main text on one line cut
  * with an ellipsis, and shows the whole text in a tooltip (hover or focus)
- * only while it is cut; the button's own name is the whole text already. A `secondary` slot holds a second, quieter text
+ * only while it is cut (either line), the second text under the first; the button's own name is the whole text already. A `secondary` slot holds a second, quieter text
  * under the main one (one line, cut with an ellipsis); it is read as part of
  * the row's name. `heading-level="1"`–`"6"` (another value gives 2) puts the
  * row's button inside a heading of that level, for the header of a group that
@@ -150,6 +150,16 @@ TEMPLATE.innerHTML = `
   </div>
 `;
 
+/** The text a slot holds, white space collapsed. */
+function textOf(slot: HTMLSlotElement): string {
+  return slot
+    .assignedNodes({ flatten: true })
+    .map((node) => node.textContent ?? "")
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export class WuikListRowElement extends HTMLElement {
   static get observedAttributes(): string[] {
     return [
@@ -167,6 +177,8 @@ export class WuikListRowElement extends HTMLElement {
   readonly #tooltip: HTMLElement;
   readonly #main: HTMLElement;
   readonly #defaultSlot: HTMLSlotElement;
+  readonly #secondarySlot: HTMLSlotElement;
+  readonly #secondary: HTMLElement;
 
   constructor() {
     super();
@@ -179,6 +191,10 @@ export class WuikListRowElement extends HTMLElement {
     this.#defaultSlot = shadow.querySelector(
       ".main > slot:not([name])",
     ) as HTMLSlotElement;
+    this.#secondarySlot = shadow.querySelector(
+      'slot[name="secondary"]',
+    ) as HTMLSlotElement;
+    this.#secondary = shadow.querySelector(".secondary") as HTMLElement;
     this.#button.addEventListener("click", this.#handleClick);
     // Before the tooltip inside gets the same events: its text must be set
     // by then (capture for the focus, which bubbles from the button).
@@ -240,23 +256,26 @@ export class WuikListRowElement extends HTMLElement {
     this.#heading.setAttribute("aria-level", ariaLevel);
   }
 
-  /** The tooltip has the whole text of a `truncate` row only while the row's text is cut. */
+  /** The tooltip has the whole text, both lines, of a `truncate` row only while one of them is cut. */
   readonly #prepareTooltip = (): void => {
-    const cut =
-      this.hasAttribute("truncate") &&
-      this.#main.scrollWidth > this.#main.clientWidth;
+    const cut = this.hasAttribute("truncate") && this.#isCut();
     if (!cut) {
       this.#tooltip.removeAttribute("text");
       return;
     }
-    const text = this.#defaultSlot
-      .assignedNodes({ flatten: true })
-      .map((node) => node.textContent ?? "")
-      .join("")
-      .replace(/\s+/g, " ")
-      .trim();
-    this.#tooltip.setAttribute("text", text);
+    const lines = [
+      textOf(this.#defaultSlot),
+      textOf(this.#secondarySlot),
+    ].filter((line) => line !== "");
+    this.#tooltip.setAttribute("text", lines.join("\n"));
   };
+
+  #isCut(): boolean {
+    return (
+      this.#main.scrollWidth > this.#main.clientWidth ||
+      this.#secondary.scrollWidth > this.#secondary.clientWidth
+    );
+  }
 
   readonly #handleClick = (): void => {
     if (

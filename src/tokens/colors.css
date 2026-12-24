@@ -42,6 +42,15 @@
    * of meaning — consumers pair them with a line style and a label. */
   --wuik-color-annotation-1: #ff6b6b;
   --wuik-color-annotation-2: #4cc9f0;
+  /* The colours of code in a code field (`<wuik-code-field>`), drawn on
+   * `--wuik-color-surface`: each is at least 4.5:1 against it in both themes
+   * (`src/tokens/index.test.ts`). Comments are also set in italics and
+   * keywords in bold by the field, so no meaning rests on colour alone. */
+  --wuik-syntax-comment: #a4a4b0;
+  --wuik-syntax-string: #fcd34d;
+  --wuik-syntax-number: #7dd3fc;
+  --wuik-syntax-keyword: #c4a1ff;
+  --wuik-syntax-function: #4ade80;
   /* Tells the browser which palette this app is actually showing, so
    * OS-drawn chrome a component can't style itself (a native <select>'s
    * open dropdown panel, scrollbars, …) doesn't render mismatched against
@@ -67,5 +76,10 @@
   --wuik-color-focus: #b45309;
   --wuik-color-annotation-1: #c2181b;
   --wuik-color-annotation-2: #0b6fa4;
+  --wuik-syntax-comment: #5f5b57;
+  --wuik-syntax-string: #8a4b00;
+  --wuik-syntax-number: #0b6fa4;
+  --wuik-syntax-keyword: #6d28d9;
+  --wuik-syntax-function: #15803d;
   color-scheme: light;
 }

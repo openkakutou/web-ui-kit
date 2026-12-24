@@ -42,6 +42,17 @@ function deepActiveElement(): HTMLElement {
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
   <style>
+    /*
+     * The dialog itself is in the browser's top layer, so the host would have
+     * no box and a test tool (Playwright) would call an open dialog hidden:
+     * while open the host covers the window, the pointer going through it.
+     */
+    :host([open]) {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+    }
+
     :host {
       font-family: var(--wuik-font-family-base);
       font-size: var(--wuik-font-size-base);
@@ -49,6 +60,7 @@ TEMPLATE.innerHTML = `
     }
 
     dialog {
+      pointer-events: auto;
       background: var(--wuik-color-surface);
       color: var(--wuik-color-text);
       border: var(--wuik-border-width) solid var(--wuik-color-border);
