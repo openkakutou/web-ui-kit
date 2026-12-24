@@ -346,14 +346,15 @@ Rows that are `hidden`, or inside a `hidden` part of the list (a closed group, a
 
 ### `<wuik-code-field>`
 
-`<wuik-code-field label="Script" [value] [readonly]>`: a text field for code, drawn after character-editor's `code-editor.ts`. Line numbers; a coloured layer under a transparent `<textarea>` (the caret, the selection, the keyboard and the screen reader are the browser's own, the layer and the numbers are `aria-hidden`); the line a problem names marked.
+`<wuik-code-field label="Script" [value] [readonly] [first-line]>`: a text field for code, drawn after character-editor's `code-editor.ts`. Line numbers; a coloured layer under a transparent `<textarea>` (the caret, the selection, the keyboard and the screen reader are the browser's own, the layer and the numbers are `aria-hidden`); the line a problem names marked.
 
 | Member | Meaning |
 |---|---|
 | `label` | The textarea's name (a warning, and no made-up name, without it). |
-| `value` (attribute and property), `readonly` | The text; read-only says so under the field. |
+| `value` (attribute and property), `readonly` | The text; read-only says so under the field, and a read-only field opens at its start (caret and scroll on the first line when the text is set). |
+| `first-line` | The number of the first line of the text, for a block of a longer file: the gutter and `setProblem` count from it (a whole number from 1; anything else is 1). |
 | `highlight` (property) | `(text) => { text: string; type?: "comment" \| "string" \| "number" \| "keyword" \| "function" }[]`: the app's colouring. The kit colours the types with `--wuik-syntax-*` (both themes, each ≥ 4.5:1 on the surface; comments are also italic and keywords bold); another type is plain. The tokens must add up to the text exactly, else (or when it throws) the field draws plain: the layer cannot drift from the caret. |
-| `setProblem({ line, message } \| null)` | Marks the line (from 1; `null` for none; past the end marks none), says "Line 3: message" under the field as `role="alert"`, sets `aria-invalid` and `aria-describedby`. |
+| `setProblem({ line, message } \| null)` | Marks the line (in the gutter's numbers: from `first-line`, 1 by default; `null` for none; outside the text marks none), says "Line 3: message" under the field as `role="alert"`, sets `aria-invalid` and `aria-describedby`. |
 | `focus()` | Focuses the textarea. |
 | Event `wuik-input` | `detail: { value }` on each change of the text. |
 | Events `wuik-undo`, `wuik-redo` | Cancelable, sent for Ctrl or Cmd with Z, or Y or Shift+Z. An app with its own history calls `preventDefault()`, and the browser's undo does not run; an app that does not listen keeps it. |

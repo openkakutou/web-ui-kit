@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.2] - 2026-12-24
+
+### Added
+
+- `<wuik-code-field first-line>`: the number of the first line of a block taken from a longer file. The gutter, `setProblem` and its "Line N" message count from it. Without it, or with anything but a whole number from 1, the numbers start at 1 as before.
+
+### Changed
+
+- A read-only `<wuik-code-field>` opens at its start: when its text is set, the caret and the scroll are on the first line. Focusing it (a dialog does) no longer scrolls to the last lines. A field written in is unchanged.
+
 ## [0.29.1] - 2026-12-24
 
 ### Changed
@@ -328,7 +338,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Design tokens for color (with a light/dark pair), spacing, and typography, importable from the package's single CSS entrypoint. Dark mode is switched by setting `data-theme="dark"` on the page.
 
-[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.1...HEAD
+[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.2...HEAD
+[0.29.2]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.1...v0.29.2
 [0.29.1]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.0...v0.29.1
 [0.29.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.27.0...v0.28.0

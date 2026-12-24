@@ -139,6 +139,77 @@ describe("wuik-code-field", () => {
     });
   });
 
+  describe("first-line: a block of a longer file", () => {
+    it("numbers the lines from first-line, and follows a change of the attribute", () => {
+      const field = mountField({
+        label: "S",
+        value: "a\nb\nc",
+        "first-line": "251",
+      });
+      expect(gutterCells(field).map((c) => c.textContent)).toEqual([
+        "251",
+        "252",
+        "253",
+      ]);
+      field.setAttribute("first-line", "10");
+      expect(gutterCells(field).map((c) => c.textContent)).toEqual([
+        "10",
+        "11",
+        "12",
+      ]);
+    });
+
+    it("counts from 1 when first-line is absent or not a whole number from 1", () => {
+      for (const bad of ["0", "-3", "x", "2.5", ""]) {
+        const field = mountField({
+          label: "S",
+          value: "a\nb",
+          "first-line": bad,
+        });
+        expect(gutterCells(field).map((c) => c.textContent)).toEqual([
+          "1",
+          "2",
+        ]);
+        field.remove();
+      }
+    });
+
+    it("takes the line of a problem and says it in the file's numbering", () => {
+      const field = mountField({
+        label: "S",
+        value: "a\nb\nc",
+        "first-line": "251",
+      });
+      field.setProblem({ line: 252, message: "Unexpected }" });
+      expect(
+        gutterCells(field).map((c) => c.classList.contains("is-problem")),
+      ).toEqual([false, true, false]);
+      expect(part(field, ".problem").textContent).toBe(
+        "Line 252: Unexpected }",
+      );
+    });
+  });
+
+  describe("a read only field opens at its start", () => {
+    it("puts the caret and the scroll at the first line when the text is given, and not for a field that is written in", () => {
+      const readonly = mountField({ label: "S", readonly: "" });
+      readonly.value = "a\nb\nc";
+      expect(textarea(readonly).selectionStart).toBe(0);
+      expect(textarea(readonly).selectionEnd).toBe(0);
+      expect(textarea(readonly).scrollTop).toBe(0);
+      const written = mountField({ label: "S" });
+      written.value = "a\nb\nc";
+      expect(textarea(written).selectionStart).toBe(5);
+    });
+
+    it("does the same for a value given as an attribute", () => {
+      const field = mountField({ label: "S", readonly: "", value: "a\nb" });
+      expect(textarea(field).selectionStart).toBe(0);
+      field.setAttribute("value", "x\ny\nz");
+      expect(textarea(field).selectionEnd).toBe(0);
+    });
+  });
+
   describe("the colouring the app gives", () => {
     const highlight = (text: string) => {
       const tokens: { text: string; type?: string }[] = [];

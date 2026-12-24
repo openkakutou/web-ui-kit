@@ -22,8 +22,12 @@
  * its own history calls `preventDefault()` on the event and the browser's
  * undo does not run, an app that does not listen keeps it.
  *
+ * `first-line="251"` says the text is a block of a longer file: the gutter and
+ * `setProblem` count from that number (a whole number from 1; else 1). A
+ * read-only field opens at its start, caret and scroll on the first line.
+ *
  * Events: `wuik-input` (`detail.value`) on each change of the text. Methods:
- * `setProblem({ line, message } | null)` marks the line (from 1, or `null` for
+ * `setProblem({ line, message } | null)` marks the line (from `first-line`, 1 by default, or `null` for
  * none) and says the message under the field, as an alert; `focus()`.
  */
 
@@ -35,7 +39,7 @@ export interface CodeToken {
 }
 
 export interface CodeProblem {
-  /** From 1; null when the problem names no line. */
+  /** In the numbers of the gutter (from `first-line`, 1 by default); null when the problem names no line. */
   line: number | null;
   message: string;
 }
@@ -213,7 +217,7 @@ function lineCount(text: string): number {
 
 export class WuikCodeFieldElement extends HTMLElement {
   static get observedAttributes(): string[] {
-    return ["label", "value", "readonly"];
+    return ["label", "value", "readonly", "first-line"];
   }
 
   readonly #gutter: HTMLElement;
@@ -263,6 +267,10 @@ export class WuikCodeFieldElement extends HTMLElement {
   attributeChangedCallback(name: string): void {
     if (name === "value") {
       this.#textarea.value = this.getAttribute("value") ?? "";
+      this.#openReadOnlyAtStart();
+    }
+    if (name === "readonly") {
+      this.#openReadOnlyAtStart();
     }
     this.#render();
   }
@@ -273,7 +281,31 @@ export class WuikCodeFieldElement extends HTMLElement {
 
   set value(next: string) {
     this.#textarea.value = next;
+    this.#openReadOnlyAtStart();
     this.#paint();
+  }
+
+  /**
+   * A text set in a field nobody writes in is read from its first line: the
+   * browser leaves the caret at the end of a text set by script, and focusing
+   * the field (a dialog does) would scroll there.
+   */
+  #openReadOnlyAtStart(): void {
+    if (!this.hasAttribute("readonly")) {
+      return;
+    }
+    this.#textarea.setSelectionRange(0, 0);
+    this.#textarea.scrollTop = 0;
+    this.#textarea.scrollLeft = 0;
+  }
+
+  /** The number of the first line: `first-line` when it is a whole number from 1, else 1. */
+  #firstLine(): number {
+    const text = this.getAttribute("first-line") ?? "";
+    if (!/^[1-9][0-9]*$/.test(text)) {
+      return 1;
+    }
+    return Number(text);
   }
 
   /** Turns the text into tokens to colour, or `null` for plain text. */
@@ -330,8 +362,9 @@ export class WuikCodeFieldElement extends HTMLElement {
 
   #paintGutter(): void {
     const count = lineCount(this.#textarea.value);
+    const first = this.#firstLine();
     this.#gutter.replaceChildren();
-    for (let line = 1; line <= count; line += 1) {
+    for (let line = first; line < first + count; line += 1) {
       const cell = document.createElement("div");
       cell.textContent = String(line);
       if (this.#problem?.line === line) {
