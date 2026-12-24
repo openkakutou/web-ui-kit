@@ -356,7 +356,7 @@ describe("wuik-text-input", () => {
       expect(nativeInput(el).hasAttribute("aria-label")).toBe(false);
     });
 
-    it("keeps the error text out of the layout of a compact field, but spoken and on hover", () => {
+    it("keeps the error text out of the layout of a compact field, and reads it out", () => {
       const el = mountTextInput({
         type: "number",
         compact: "",
@@ -368,33 +368,40 @@ describe("wuik-text-input", () => {
       expect(css).toMatch(
         /:host\(\[compact\]\) \.error\s*{[^}]*position:\s*absolute/,
       );
-      expect(nativeInput(el).title).toBe("This field is required.");
+      expect(errorEl(el).textContent).toBe("This field is required.");
       expect(nativeInput(el).getAttribute("aria-describedby")).toContain(
         errorEl(el).id,
       );
     });
 
-    it("has no title on a field that is not compact", () => {
-      const el = mountTextInput({
-        type: "number",
-        required: "",
-        label: "Duration",
-      });
-      nativeInput(el).dispatchEvent(new Event("blur"));
-      expect(nativeInput(el).hasAttribute("title")).toBe(false);
+    it("shows the message of a compact field in a bubble under it while the pointer is on it or the focus is in it", () => {
+      const css = hostStyleText(mountTextInput({ compact: "" }));
+      for (const state of ["hover", "focus-within"]) {
+        const rule = css.match(
+          new RegExp(
+            `:host\\(\\[compact\\]:${state}\\) \\.error[^{]*{([^}]*)}`,
+          ),
+        );
+        expect(rule, state).not.toBeNull();
+        expect(rule?.[1]).toContain(
+          "background: var(--wuik-color-surface-raised)",
+        );
+        expect(rule?.[1]).toContain("box-shadow: var(--wuik-shadow-overlay)");
+        expect(rule?.[1]).toContain("clip-path: none");
+      }
+      expect(css).toMatch(/:host\(\[compact\]\)\s*{[^}]*position:\s*relative/);
     });
 
-    it("drops the title once the value is valid again", () => {
-      const el = mountTextInput({
-        type: "number",
-        compact: "",
-        required: "",
-        "aria-label": "Duration",
-      });
-      nativeInput(el).dispatchEvent(new Event("blur"));
-      nativeInput(el).value = "4";
-      nativeInput(el).dispatchEvent(new Event("input"));
-      expect(nativeInput(el).hasAttribute("title")).toBe(false);
+    it("has no title on any field: the message is the bubble, not a second tooltip", () => {
+      const variants: Record<string, string>[] = [
+        { type: "number", compact: "", required: "", "aria-label": "D" },
+        { type: "number", required: "", label: "D" },
+      ];
+      for (const attributes of variants) {
+        const el = mountTextInput(attributes);
+        nativeInput(el).dispatchEvent(new Event("blur"));
+        expect(nativeInput(el).hasAttribute("title")).toBe(false);
+      }
     });
 
     it("is shorter and narrower than a form field, with no spin buttons", () => {

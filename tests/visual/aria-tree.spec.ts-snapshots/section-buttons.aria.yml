@@ -1,0 +1,10 @@
+- button "Primary"
+- button "Secondary"
+- button "Delete"
+- button "Disabled" [disabled]
+- button
+- button "Bold" [pressed]
+- button "Italic" [pressed]
+- button "Mute" [pressed]
+- button "Bold" [disabled] [pressed]
+- paragraph

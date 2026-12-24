@@ -608,7 +608,7 @@ app.insertAdjacentHTML(
       <div hidden>
         <wuik-list-row>40 Jump start</wuik-list-row>
       </div>
-      <wuik-list-row>9000 A row with a very long name that has to be cut with an ellipsis<span slot="secondary">A second text that is long too and has to be cut as well at the edge</span></wuik-list-row>
+      <wuik-list-row id="row-truncated" truncate>9000 A row with a very long name that has to be cut with an ellipsis<span slot="secondary">A second text that is long too and has to be cut as well at the edge</span></wuik-list-row>
     </div>
   </div>
 

@@ -1,0 +1,19 @@
+- navigation "Sections":
+  - text: Character
+  - group "Character":
+    - button "Identity"
+  - text: Logic
+  - group "Logic":
+    - button "States"
+    - button "Commands (2 errors, 1 warning)"
+- navigation "Sections (collapsed)":
+  - text: Logic
+  - group "Logic":
+    - button "States"
+    - button "Commands (2 errors)"
+- heading "States" [level=1]
+- 'button "Help: StateDef"': "?"
+- button "Add a StateDef"
+- button "StateDef 0 — Standing 3 controllers" [expanded]
+- button /StateDef \d+ — Walking 2 controllers/
+- button /StateDef \d+ — Standing punch 5 controllers/

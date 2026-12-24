@@ -8,7 +8,8 @@
  * trigger when there is no room, and is shifted sideways back in near an edge.
  *
  * The first slotted element also receives `aria-description` with the same
- * text: an `aria-describedby` reference cannot cross the shadow boundary, so
+ * text (not with `visual-only`, for a text the trigger already has as its
+ * name, such as the whole text of a row that is cut): an `aria-describedby` reference cannot cross the shadow boundary, so
  * the description is set directly on the light-DOM trigger.
  */
 
@@ -83,7 +84,7 @@ TEMPLATE.innerHTML = `
 
 export class WuikTooltipElement extends HTMLElement {
   static get observedAttributes(): string[] {
-    return ["text"];
+    return ["text", "visual-only"];
   }
 
   readonly #slot: HTMLSlotElement;
@@ -139,7 +140,7 @@ export class WuikTooltipElement extends HTMLElement {
     if (!target) {
       return;
     }
-    if (this.#text()) {
+    if (this.#text() && !this.hasAttribute("visual-only")) {
       target.setAttribute("aria-description", this.#text());
     } else {
       target.removeAttribute("aria-description");

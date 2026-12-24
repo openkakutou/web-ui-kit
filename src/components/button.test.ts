@@ -281,4 +281,28 @@ describe("wuik-button", () => {
       expect(warnSpy).not.toHaveBeenCalled();
     });
   });
+
+  describe("the warning sign of an empty button", () => {
+    it("is drawn by CSS, so it is not in the text of the button for a test or a tool that reads it", () => {
+      const host = mountButton("", {});
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      expect(host.shadowRoot?.querySelector(".empty-indicator")).toBeNull();
+      expect(nativeButton(host).textContent).not.toContain("⚠");
+      expect(hostStyleText(host)).toMatch(
+        /button\.is-empty::after\s*{[^}]*content:\s*"[^"]*⚠"/,
+      );
+    });
+
+    it("leaves the text of a button with a label exactly its label", () => {
+      const host = mountButton("Play");
+      expect(nativeButton(host).textContent?.trim()).toBe("");
+      expect(host.textContent).toBe("Play");
+    });
+
+    it("is not announced: the glyph is generated content marked as having no alternative text", () => {
+      const host = mountButton("", {});
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      expect(hostStyleText(host)).toMatch(/content:\s*"[^"]*⚠"\s*\/\s*""/);
+    });
+  });
 });

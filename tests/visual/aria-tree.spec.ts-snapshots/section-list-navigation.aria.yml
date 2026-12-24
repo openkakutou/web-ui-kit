@@ -1,0 +1,7 @@
+- heading "Stance and walking 2" [level=3]:
+  - button "Stance and walking 2" [expanded]
+- button /0 Standing Played by states 0, \d+ and \d+/
+- button "5 Turning Played by state 5"
+- heading "Jumping 4" [level=3]:
+  - button "Jumping 4"
+- button /\d+ A row with a very long name that has to be cut with an ellipsis A second text that is long too and has to be cut as well at the edge/

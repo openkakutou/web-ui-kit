@@ -264,4 +264,15 @@ describe("WuikShortcutsPanelElement — localization", () => {
 
     panel.remove();
   });
+
+  describe("the Swap and Cancel buttons of a conflict", () => {
+    it("are out of sight, and out of the accessibility tree, in every row that has no conflict", () => {
+      const panel = document.createElement("wuik-shortcuts-panel");
+      document.body.appendChild(panel);
+      const css = panel.shadowRoot?.querySelector("style")?.textContent ?? "";
+      expect(css).toMatch(
+        /\.conflict-actions\[hidden\]\s*{[^}]*display:\s*none/,
+      );
+    });
+  });
 });

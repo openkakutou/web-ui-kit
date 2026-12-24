@@ -1,0 +1,3 @@
+- text: Settings
+- paragraph: This panel has a header and some body text.
+- paragraph: This panel has no header slotted — there should be no empty header row or seam above this text.

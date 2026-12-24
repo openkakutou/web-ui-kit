@@ -1,0 +1,5 @@
+- tablist:
+  - tab "Details" [selected]
+  - tab "History"
+  - tab "Long section name that wraps"
+- tabpanel "Details": Details content

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { waitForVisualReady } from "../../src/testing/visual-preset.ts";
 
 /**
@@ -89,6 +90,37 @@ test("a list row group header is a heading with the focus ring on its button", a
   await expect(page.locator("#section-list-navigation")).toHaveScreenshot(
     "section-list-navigation-focus.png",
   );
+});
+
+/** The section and 90 px under it, where a tooltip or a bubble is drawn. */
+async function sectionWithRoomBelow(page: Page, id: string) {
+  const box = await page.locator(`#${id}`).boundingBox();
+  if (!box) {
+    throw new Error(`#${id} has no box`);
+  }
+  return { x: box.x, y: box.y, width: box.width, height: box.height + 90 };
+}
+
+test("a row that is cut shows its whole text in a tooltip", async ({
+  page,
+}) => {
+  await page.locator("#row-truncated").hover();
+  await expect(page).toHaveScreenshot("section-list-navigation-truncated.png", {
+    clip: await sectionWithRoomBelow(page, "section-list-navigation"),
+  });
+});
+
+test("an invalid compact cell shows its message in a bubble while it has the focus", async ({
+  page,
+}) => {
+  await page
+    .locator("#section-compact-error wuik-text-input[error]")
+    .first()
+    .locator("input")
+    .focus();
+  await expect(page).toHaveScreenshot("section-compact-error-focus.png", {
+    clip: await sectionWithRoomBelow(page, "section-compact-error"),
+  });
 });
 
 test("a dialog with autofocus opens with the focus ring on its safe choice", async ({

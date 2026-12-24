@@ -1,0 +1,32 @@
+- checkbox "Unchecked"
+- text: Unchecked
+- checkbox "Checked" [checked]
+- text: Checked
+- checkbox "Indeterminate" [checked=mixed]
+- text: Indeterminate
+- checkbox "Disabled" [disabled]
+- text: Disabled
+- checkbox "Disabled checked" [checked] [disabled]
+- text: Disabled checked
+- checkbox "Invalid" [invalid]
+- text: Invalid
+- status: This option is required.
+- checkbox "Hidden label" [checked]
+- text: Hidden label
+- checkbox "A very long label that must wrap onto several lines at a narrow width without breaking the control alignment"
+- text: A very long label that must wrap onto several lines at a narrow width without breaking the control alignment
+- switch "Unchecked"
+- text: Unchecked
+- switch "Checked" [checked]
+- text: Checked
+- switch "Disabled" [disabled]
+- text: Disabled
+- switch "Disabled checked" [checked] [disabled]
+- text: Disabled checked
+- switch "Invalid" [invalid]
+- text: Invalid
+- status: This option is required.
+- switch "Hidden label" [checked]
+- text: Hidden label
+- switch "A very long label that must wrap onto several lines at a narrow width without breaking the control alignment"
+- text: A very long label that must wrap onto several lines at a narrow width without breaking the control alignment

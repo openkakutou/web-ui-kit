@@ -1,0 +1,7 @@
+- text: Save Ctrl+S
+- button "Rebind Save"
+- text: Undo Ctrl+Z
+- button "Rebind Undo"
+- text: Redo Ctrl+Y
+- button "Rebind Redo"
+- status

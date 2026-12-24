@@ -148,4 +148,51 @@ describe("wuik-select", () => {
     const host = mountSelect({ required: "", label: "Language" });
     expect(native(host).getAttribute("aria-required")).toBe("true");
   });
+
+  describe("its value before it is in the page", () => {
+    function build(
+      options: string,
+      attributes: Record<string, string> = {},
+    ): HTMLElement & { value: string } {
+      const select = document.createElement("wuik-select") as HTMLElement & {
+        value: string;
+      };
+      select.innerHTML = options;
+      for (const [name, value] of Object.entries(attributes)) {
+        select.setAttribute(name, value);
+      }
+      return select;
+    }
+    const OPTIONS =
+      '<option value="en">English</option><option value="fr">Français</option>';
+
+    it("is the first option, as a native select's is", () => {
+      expect(build(OPTIONS).value).toBe("en");
+    });
+
+    it("is the value the app has set", () => {
+      const select = build(OPTIONS);
+      select.value = "fr";
+      expect(select.value).toBe("fr");
+      expect(build(OPTIONS, { value: "fr" }).value).toBe("fr");
+    });
+
+    it("is the option marked selected", () => {
+      expect(
+        build(
+          '<option value="en">English</option><option value="fr" selected>Français</option>',
+        ).value,
+      ).toBe("fr");
+    });
+
+    it("is empty without options", () => {
+      expect(build("").value).toBe("");
+    });
+
+    it("is the same once it is in the page", () => {
+      const select = build(OPTIONS, { value: "fr" });
+      document.body.appendChild(select);
+      expect(select.value).toBe("fr");
+    });
+  });
 });

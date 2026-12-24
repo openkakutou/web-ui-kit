@@ -1,0 +1,9 @@
+- button "Drag and drop files here, or click to browse":
+  - text: ""
+  - status
+- button "Drop a folder here, or click to choose one":
+  - text: ""
+  - status
+- button "Drag and drop files here, or click to browse":
+  - text: ""
+  - status: "kfm.def could not be loaded: no sprite file"

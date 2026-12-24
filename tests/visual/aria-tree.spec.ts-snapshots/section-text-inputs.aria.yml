@@ -1,0 +1,12 @@
+- text: Display name
+- textbox "Display name":
+  - /placeholder: e.g. Ryu
+- paragraph
+- text: Character name
+- textbox "Character name"
+- paragraph: Blur the field above while empty to see the built-in required error.
+- text: Name
+- textbox "Name" [invalid]: Ryu
+- status: Name already taken.
+- text: Locked field
+- textbox "Locked field" [disabled]: Cannot edit

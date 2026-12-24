@@ -1,0 +1,7 @@
+- status:
+  - text: Frame deleted.
+  - button "Undo"
+  - button "Dismiss": ×
+- status:
+  - text: /Exported \d+ files\./
+  - button "Dismiss": ×

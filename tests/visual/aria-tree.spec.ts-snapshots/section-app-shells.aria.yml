@@ -1,0 +1,9 @@
+- button "New"
+- button "Save"
+- text: Navigation
+- paragraph: Sidebar content
+- tablist:
+  - tab "Details" [selected]
+  - tab "History"
+- tabpanel "Details": Main details content
+- paragraph: Main content only, no toolbar or sidebar slotted.

@@ -63,7 +63,13 @@ describe("wuik-tabs + wuik-tab-panel", () => {
     panels.forEach((panel, index) => {
       expect(panel.getAttribute("role")).toBe("tabpanel");
       expect(buttons[index].getAttribute("aria-controls")).toBe(panel.id);
-      expect(panel.getAttribute("aria-labelledby")).toBe(buttons[index].id);
+      expect(buttons[index].textContent).toBe(panel.getAttribute("label"));
+      // aria-labelledby cannot name the panel: the tab is in the strip's shadow
+      // tree, the panel in the page's, and an id does not cross that line.
+      expect(panel.getAttribute("aria-label")).toBe(
+        panel.getAttribute("label"),
+      );
+      expect(panel.hasAttribute("aria-labelledby")).toBe(false);
     });
     expect(buttons[0].getAttribute("aria-selected")).toBe("true");
     expect(buttons[1].getAttribute("aria-selected")).toBe("false");

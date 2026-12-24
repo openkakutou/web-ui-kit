@@ -157,16 +157,14 @@ TEMPLATE.innerHTML = `
       min-height: 1.5rem;
     }
 
-    .empty-indicator {
-      display: none;
-    }
-
-    button.is-empty .empty-indicator {
-      display: inline;
+    /* Drawn by CSS, with no alternative text: it is not in the button's text
+       for a test or a tool that reads it, nor read out. */
+    button.is-empty::after {
+      content: " ⚠" / "";
     }
   </style>
   <button type="button">
-    <slot></slot><span class="empty-indicator" aria-hidden="true"> ⚠</span>
+    <slot></slot>
   </button>
 `;
 
@@ -207,6 +205,11 @@ export class WuikButtonElement extends HTMLElement {
 
   attributeChangedCallback(): void {
     this.#render();
+  }
+
+  /** Gives the focus to the native control, as `focus()` on a native one does (a disabled control keeps it where it is). */
+  focus(options?: FocusOptions): void {
+    this.#button.focus(options);
   }
 
   #render(): void {

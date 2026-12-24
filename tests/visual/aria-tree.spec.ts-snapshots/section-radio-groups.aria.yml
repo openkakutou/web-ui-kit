@@ -1,0 +1,17 @@
+- radiogroup "Which file is the lifebar?":
+  - radio "fight.def" [checked]
+  - text: fight.def
+  - radio "fight2.def"
+  - text: fight2.def
+  - radio "fight3.def"
+  - text: fight3.def
+- paragraph
+- radiogroup "Duplicate values demo" [invalid]:
+  - radio "Option A"
+  - text: Option A
+- status: Duplicate option value "a" — showing only the first match.
+- radiogroup "Disabled demo":
+  - radio "Option A" [disabled]
+  - text: Option A
+  - radio "Option B" [checked] [disabled]
+  - text: Option B

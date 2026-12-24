@@ -1,0 +1,6 @@
+- dialog "Leave this character?":
+  - heading "Leave this character?" [level=3]
+  - paragraph: Your changes have not been exported.
+  - button "Leave"
+  - button "Stay"
+  - button "Close"

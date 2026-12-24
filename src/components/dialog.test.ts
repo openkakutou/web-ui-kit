@@ -72,21 +72,33 @@ describe("wuik-dialog", () => {
     expect(internalDialog(dialog).hasAttribute("open")).toBe(false);
   });
 
-  it("carries role=dialog, aria-modal=true, and aria-labelledby pointing at the slotted heading", () => {
+  it("carries role=dialog, aria-modal=true, and the text of the slotted heading as its name", () => {
     const dialog = mountDialog(WITH_HEADING_AND_FIELD);
     const inner = internalDialog(dialog);
-    const heading = dialog.querySelector('[slot="heading"]') as HTMLElement;
 
     expect(inner.getAttribute("role")).toBe("dialog");
     expect(inner.getAttribute("aria-modal")).toBe("true");
-    expect(inner.getAttribute("aria-labelledby")).toBe(heading.id);
-    expect(heading.id).not.toBe("");
+    // aria-labelledby cannot name it: the heading is in the page's tree, the
+    // dialog in its own shadow tree, and an id does not cross that line.
+    expect(inner.getAttribute("aria-label")).toBe("Preferences");
+    expect(inner.hasAttribute("aria-labelledby")).toBe(false);
   });
 
-  it("warns and has no aria-labelledby when no heading is slotted (error/edge case)", () => {
+  it("follows the text of the heading when it changes, and trims it", async () => {
+    const dialog = mountDialog(WITH_HEADING_AND_FIELD);
+    const heading = dialog.querySelector('[slot="heading"]') as HTMLElement;
+    heading.textContent = "  Display preferences ";
+    await Promise.resolve();
+    expect(internalDialog(dialog).getAttribute("aria-label")).toBe(
+      "Display preferences",
+    );
+  });
+
+  it("warns and has no name when no heading is slotted (error/edge case)", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const dialog = mountDialog("<p>No heading here.</p>");
 
+    expect(internalDialog(dialog).hasAttribute("aria-label")).toBe(false);
     expect(internalDialog(dialog).hasAttribute("aria-labelledby")).toBe(false);
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
@@ -520,6 +532,30 @@ describe("wuik-dialog", () => {
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
       );
       expect(dialog.hasAttribute("open")).toBe(false);
+    });
+  });
+
+  describe("its close button", () => {
+    it("is named Close by default, and by close-label when the app gives one", () => {
+      const dialog = mountDialog('<span slot="heading">x</span>');
+      expect(closeButton(dialog).getAttribute("aria-label")).toBe("Close");
+      dialog.setAttribute("close-label", "Close the preferences");
+      expect(closeButton(dialog).getAttribute("aria-label")).toBe(
+        "Close the preferences",
+      );
+      dialog.removeAttribute("close-label");
+      expect(closeButton(dialog).getAttribute("aria-label")).toBe("Close");
+    });
+
+    it("ignores a blank close-label", () => {
+      const dialog = mountDialog('<span slot="heading">x</span>');
+      dialog.setAttribute("close-label", "   ");
+      expect(closeButton(dialog).getAttribute("aria-label")).toBe("Close");
+    });
+
+    it("is a part named close-button, which a test or a stylesheet can reach", () => {
+      const dialog = mountDialog('<span slot="heading">x</span>');
+      expect(closeButton(dialog).getAttribute("part")).toBe("close-button");
     });
   });
 });

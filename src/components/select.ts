@@ -148,7 +148,17 @@ export class WuikSelectElement extends HTMLElement {
     this.#renderStatic();
   }
 
+  /** Gives the focus to the native control, as `focus()` on a native one does (a disabled control keeps it where it is). */
+  focus(options?: FocusOptions): void {
+    this.#select.focus(options);
+  }
+
   get value(): string {
+    if (!this.isConnected) {
+      // Not in the page yet: the options are only mirrored on connection, so
+      // do it now, for the value an app reads (or sets) while it builds the select.
+      this.#mirrorOptions();
+    }
     return this.#select.value;
   }
 

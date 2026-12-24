@@ -521,7 +521,9 @@ export class WuikTabsElement extends HTMLElement {
       button.setAttribute("aria-selected", String(isSelected));
       button.tabIndex = isSelected ? 0 : -1;
       panel.hidden = !isSelected;
-      panel.setAttribute("aria-labelledby", button.id);
+      // `aria-labelledby` cannot point at the tab: it is in this element's
+      // shadow tree and the panel in the page's. The panel is named by text.
+      panel.setAttribute("aria-label", button.textContent ?? "");
     });
   }
 }

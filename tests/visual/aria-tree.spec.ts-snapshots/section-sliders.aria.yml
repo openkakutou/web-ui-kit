@@ -1,0 +1,10 @@
+- slider: "0"
+- text: "0"
+- paragraph
+- slider: /\d+/
+- text: /\d+/
+- slider [invalid]: "0"
+- text: "0"
+- status: Invalid slider configuration — showing default range instead.
+- slider [disabled]: /\d+/
+- text: /\d+/

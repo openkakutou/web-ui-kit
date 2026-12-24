@@ -1,0 +1,3 @@
+- button "Add an image"
+- button "Add files"
+- button "Add files" [disabled]

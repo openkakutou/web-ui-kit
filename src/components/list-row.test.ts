@@ -192,4 +192,94 @@ describe("wuik-list-row", () => {
       expect(inner(host).getAttribute("aria-expanded")).toBe("true");
     });
   });
+
+  describe("truncate", () => {
+    const tooltipOf = (host: Element) =>
+      host.shadowRoot?.querySelector("wuik-tooltip") as HTMLElement;
+    const main = (host: Element) =>
+      host.shadowRoot?.querySelector(".main") as HTMLElement;
+    function cut(host: Element, isCut: boolean) {
+      Object.defineProperty(main(host), "clientWidth", {
+        value: 100,
+        configurable: true,
+      });
+      Object.defineProperty(main(host), "scrollWidth", {
+        value: isCut ? 240 : 100,
+        configurable: true,
+      });
+    }
+    const tip = (host: Element) =>
+      tooltipOf(host).shadowRoot?.querySelector(".tip") as HTMLElement;
+
+    it("keeps the main text on one line with an ellipsis", () => {
+      const css = host2css();
+      expect(css).toMatch(
+        /:host\(\[truncate\]\) \.main\s*{[^}]*text-overflow:\s*ellipsis/,
+      );
+      expect(css).toMatch(
+        /:host\(\[truncate\]\) \.main\s*{[^}]*white-space:\s*nowrap/,
+      );
+    });
+
+    it("shows the whole text in a tooltip when the pointer comes on a row that is cut", () => {
+      const host = mountRow({ truncate: "" });
+      host.innerHTML = 'A state with a very long name<span slot="end">5</span>';
+      cut(host, true);
+      host.dispatchEvent(new Event("pointerenter"));
+      expect(tooltipOf(host).getAttribute("text")).toBe(
+        "A state with a very long name",
+      );
+      tooltipOf(host).dispatchEvent(new Event("pointerenter"));
+      expect(tip(host).hidden).toBe(false);
+    });
+
+    it("does the same for the keyboard: the focus on a row that is cut", () => {
+      const host = mountRow({ truncate: "" });
+      host.innerHTML = "A state with a very long name";
+      cut(host, true);
+      inner(host).dispatchEvent(
+        new FocusEvent("focusin", { bubbles: true, composed: true }),
+      );
+      expect(tooltipOf(host).getAttribute("text")).toBe(
+        "A state with a very long name",
+      );
+    });
+
+    it("has no tooltip for a row that fits, or that the page has made wider since", () => {
+      const host = mountRow({ truncate: "" });
+      host.innerHTML = "Short";
+      cut(host, true);
+      host.dispatchEvent(new Event("pointerenter"));
+      expect(tooltipOf(host).getAttribute("text")).toBe("Short");
+      cut(host, false);
+      host.dispatchEvent(new Event("pointerenter"));
+      expect(tooltipOf(host).hasAttribute("text")).toBe(false);
+    });
+
+    it("has none without the attribute, even when the text is cut by the app's own CSS", () => {
+      const host = mountRow();
+      cut(host, true);
+      host.dispatchEvent(new Event("pointerenter"));
+      expect(tooltipOf(host).hasAttribute("text")).toBe(false);
+    });
+
+    it("leaves the second text and the end slot out of what the tooltip says", () => {
+      const host = mountRow({ truncate: "" });
+      host.innerHTML =
+        'Standing<span slot="secondary">Played by states 0, 10</span><span slot="end">5</span>';
+      cut(host, true);
+      host.dispatchEvent(new Event("pointerenter"));
+      expect(tooltipOf(host).getAttribute("text")).toBe("Standing");
+    });
+
+    it("does not read the text twice: it is the button's name already, so the tooltip adds no description", () => {
+      const host = mountRow({ truncate: "" });
+      expect(tooltipOf(host).hasAttribute("visual-only")).toBe(true);
+      expect(inner(host).hasAttribute("aria-description")).toBe(false);
+    });
+
+    it("keeps the button as wide as the row", () => {
+      expect(host2css()).toMatch(/wuik-tooltip\s*{[^}]*display:\s*block/);
+    });
+  });
 });

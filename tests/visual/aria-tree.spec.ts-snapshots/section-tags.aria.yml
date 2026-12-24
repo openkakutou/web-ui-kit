@@ -1,0 +1,3 @@
+- text: /kfm\.sff StateDef \d+ kfm\.snd/
+- button "kfm.air"
+- button "kfm.cmd" [disabled]

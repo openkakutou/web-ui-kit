@@ -93,7 +93,7 @@ describe("wuik-sidebar-nav", () => {
     const nav = mountNav();
     const commands = item(nav, "commands");
     const sr = commands.shadowRoot?.querySelector(".badge-sr") as HTMLElement;
-    expect(sr.textContent).toBe(", 2 errors, 1 warning");
+    expect(sr.textContent).toBe(" (2 errors, 1 warning)");
     const badges = commands.shadowRoot?.querySelectorAll(
       "wuik-badge",
     ) as NodeListOf<HTMLElement>;

@@ -1,0 +1,6 @@
+- progressbar "Loading files"
+- progressbar "Export"
+- progressbar "Saving"
+- text: No frames yet Add a frame to start the animation.
+- button "Add frame"
+- text: Choose an animation in the list to edit its frames and boxes.

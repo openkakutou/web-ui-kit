@@ -1,0 +1,10 @@
+- button "Move up": ↑
+- button "Move down": ↓
+- button "Add": +
+- button "Delete": ✕
+- button "Disabled" [disabled]: ↑
+- button "Switch to light mode"
+- button "Switch to light mode": Light
+- slider "Distance": /\d+/
+- text: Close
+- slider "Zoom": /\d+/

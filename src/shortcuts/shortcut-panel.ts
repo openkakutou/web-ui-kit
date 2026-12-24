@@ -79,6 +79,10 @@ TEMPLATE.innerHTML = `
       gap: var(--wuik-space-1);
     }
 
+    .conflict-actions[hidden] {
+      display: none;
+    }
+
     .status {
       margin-top: var(--wuik-space-2);
       color: var(--wuik-color-text-muted);

@@ -1,0 +1,10 @@
+- textbox: "#2563eb"
+- button "#dc2626"
+- button "#16a34a"
+- button "#2563eb"
+- button "#d97706"
+- paragraph
+- textbox [invalid]: /#\d+/
+- status: "/Invalid color value — showing #\\d+ instead\\./"
+- textbox [disabled]: "#2563eb"
+- button "#dc2626"

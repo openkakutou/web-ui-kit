@@ -10,13 +10,17 @@
  * content (count, badge). `aria-disabled="true"` on the host marks an
  * unavailable row that stays focusable (so its reason can be explained): it
  * ignores activation and is drawn dimmed with a dotted underline. `disabled`
- * wins when both are set. A `secondary` slot holds a second, quieter text
+ * wins when both are set. `truncate` keeps the main text on one line cut
+ * with an ellipsis, and shows the whole text in a tooltip (hover or focus)
+ * only while it is cut; the button's own name is the whole text already. A `secondary` slot holds a second, quieter text
  * under the main one (one line, cut with an ellipsis); it is read as part of
  * the row's name. `heading-level="1"`–`"6"` (another value gives 2) puts the
  * row's button inside a heading of that level, for the header of a group that
  * opens and closes, so assistive technology can list the groups by heading. The expanded content
  * itself stays in the consumer's DOM, next to the row.
  */
+
+import "./tooltip.ts";
 
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
@@ -105,6 +109,16 @@ TEMPLATE.innerHTML = `
       min-width: 0;
     }
 
+    :host([truncate]) .main {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    wuik-tooltip {
+      display: block;
+    }
+
     .secondary {
       display: block;
       overflow: hidden;
@@ -123,6 +137,7 @@ TEMPLATE.innerHTML = `
     }
   </style>
   <div class="heading">
+    <wuik-tooltip placement="bottom" visual-only>
     <button type="button">
       <span class="chevron" aria-hidden="true"></span>
       <span class="main">
@@ -131,6 +146,7 @@ TEMPLATE.innerHTML = `
       </span>
       <span class="end"><slot name="end"></slot></span>
     </button>
+    </wuik-tooltip>
   </div>
 `;
 
@@ -148,6 +164,9 @@ export class WuikListRowElement extends HTMLElement {
 
   readonly #button: HTMLButtonElement;
   readonly #heading: HTMLElement;
+  readonly #tooltip: HTMLElement;
+  readonly #main: HTMLElement;
+  readonly #defaultSlot: HTMLSlotElement;
 
   constructor() {
     super();
@@ -155,7 +174,21 @@ export class WuikListRowElement extends HTMLElement {
     shadow.appendChild(TEMPLATE.content.cloneNode(true));
     this.#button = shadow.querySelector("button") as HTMLButtonElement;
     this.#heading = shadow.querySelector(".heading") as HTMLElement;
+    this.#tooltip = shadow.querySelector("wuik-tooltip") as HTMLElement;
+    this.#main = shadow.querySelector(".main") as HTMLElement;
+    this.#defaultSlot = shadow.querySelector(
+      ".main > slot:not([name])",
+    ) as HTMLSlotElement;
     this.#button.addEventListener("click", this.#handleClick);
+    // Before the tooltip inside gets the same events: its text must be set
+    // by then (capture for the focus, which bubbles from the button).
+    this.addEventListener("pointerenter", this.#prepareTooltip);
+    this.addEventListener("focusin", this.#prepareTooltip, true);
+  }
+
+  /** Gives the focus to the native control, as `focus()` on a native one does (a disabled control keeps it where it is). */
+  focus(options?: FocusOptions): void {
+    this.#button.focus(options);
   }
 
   connectedCallback(): void {
@@ -206,6 +239,24 @@ export class WuikListRowElement extends HTMLElement {
     this.#heading.setAttribute("role", "heading");
     this.#heading.setAttribute("aria-level", ariaLevel);
   }
+
+  /** The tooltip has the whole text of a `truncate` row only while the row's text is cut. */
+  readonly #prepareTooltip = (): void => {
+    const cut =
+      this.hasAttribute("truncate") &&
+      this.#main.scrollWidth > this.#main.clientWidth;
+    if (!cut) {
+      this.#tooltip.removeAttribute("text");
+      return;
+    }
+    const text = this.#defaultSlot
+      .assignedNodes({ flatten: true })
+      .map((node) => node.textContent ?? "")
+      .join("")
+      .replace(/\s+/g, " ")
+      .trim();
+    this.#tooltip.setAttribute("text", text);
+  };
 
   readonly #handleClick = (): void => {
     if (

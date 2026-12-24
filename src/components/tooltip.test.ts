@@ -205,4 +205,25 @@ describe("wuik-tooltip", () => {
       expect(css).toContain("var(--wuik-tooltip-shift, 0px)");
     });
   });
+
+  describe("visual-only", () => {
+    it("shows the text without describing the trigger, for a text the trigger already has as its name", () => {
+      const host = mountTooltip("Undo");
+      host.setAttribute("visual-only", "");
+      const trigger = host.querySelector("button") as HTMLElement;
+      expect(trigger.hasAttribute("aria-description")).toBe(false);
+      host.dispatchEvent(new Event("pointerenter"));
+      expect(tip(host).hidden).toBe(false);
+    });
+
+    it("takes the description back off when the attribute is added, and puts it back when removed", () => {
+      const host = mountTooltip("Undo");
+      const trigger = host.querySelector("button") as HTMLElement;
+      expect(trigger.getAttribute("aria-description")).toBe("Undo");
+      host.setAttribute("visual-only", "");
+      expect(trigger.hasAttribute("aria-description")).toBe(false);
+      host.removeAttribute("visual-only");
+      expect(trigger.getAttribute("aria-description")).toBe("Undo");
+    });
+  });
 });

@@ -20,8 +20,8 @@
  * leaves Escape alone. `compact` makes a short, narrow field for a table's
  * cell (24 px tall, the minimum target size of WCAG 2.2, no spin buttons):
  * the host's `aria-label` then names the native input, since a cell has no
- * room for a visible label, and an error message is read out and set as the
- * input's `title` instead of being drawn under it.
+ * room for a visible label, and an error message is read out, and drawn as
+ * a bubble under it while the pointer is on the field or the focus is in it.
  * `.vibe/decisions/024-text-input-visible-label-and-blur-validation.md` and
  * the shared `.vibe/decisions/007-form-input-components-shared-conventions.md`
  * invalid-state contract.
@@ -166,13 +166,38 @@ TEMPLATE.innerHTML = `
       margin: 0;
     }
 
+    :host([compact]) {
+      position: relative;
+    }
+
     :host([compact]) .error {
       position: absolute;
+      top: 100%;
+      left: 0;
       width: 1px;
       height: 1px;
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
+    }
+
+    /* Read out all the time, drawn only while the pointer is on the field or
+       the focus is in it: a cell has no room for the message under it. */
+    :host([compact]:hover) .error,
+    :host([compact]:focus-within) .error {
+      z-index: 1000;
+      width: max-content;
+      max-width: 16rem;
+      height: auto;
+      margin-top: var(--wuik-space-1);
+      padding: var(--wuik-space-1) var(--wuik-space-2);
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
+      border: var(--wuik-border-width) solid var(--wuik-color-border-control);
+      border-radius: var(--wuik-radius-control);
+      background: var(--wuik-color-surface-raised);
+      box-shadow: var(--wuik-shadow-overlay);
     }
   </style>
   <div class="wrapper">
@@ -263,6 +288,11 @@ export class WuikTextInputElement extends HTMLElement {
       this.#syncValueFromAttribute();
     }
     this.#renderStatic();
+  }
+
+  /** Gives the focus to the native control, as `focus()` on a native one does (a disabled control keeps it where it is). */
+  focus(options?: FocusOptions): void {
+    this.#input.focus(options);
   }
 
   get value(): string {
@@ -446,14 +476,7 @@ export class WuikTextInputElement extends HTMLElement {
     } else {
       this.#input.removeAttribute("aria-describedby");
     }
-    const message = this.#messageFor(validity.reason);
-    this.#error.textContent = message;
-    // A compact field has no room for the message under it: it is on hover.
-    if (validity.invalid && this.hasAttribute("compact")) {
-      this.#input.title = message;
-    } else {
-      this.#input.removeAttribute("title");
-    }
+    this.#error.textContent = this.#messageFor(validity.reason);
   }
 
   #messageFor(reason: TextInputValidityReason): string {

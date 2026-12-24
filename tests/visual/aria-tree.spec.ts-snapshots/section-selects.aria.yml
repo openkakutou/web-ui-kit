@@ -1,0 +1,83 @@
+- text: Language
+- combobox "Language":
+  - option "English"
+  - option "Français" [selected]
+- combobox "Animation":
+  - option "Idle" [selected]
+  - option "Walk"
+- text: Disabled
+- combobox "Disabled" [disabled]:
+  - option "English" [selected]
+- text: Invalid
+- combobox "Invalid" [invalid]:
+  - option "— none —" [selected]
+  - option "English"
+- status: Choose a language.
+- text: Placeholder
+- combobox "Placeholder":
+  - option "— none —" [selected]
+  - option "English"
+- text: Grouped
+- combobox "Grouped"
+- text: Long list
+- combobox "Long list":
+  - option "A very long option text that must stay within the width of its host without overflowing the layout" [selected]
+  - option "Sprite 1"
+  - option "Sprite 2"
+  - option "Sprite 3"
+  - option "Sprite 4"
+  - option "Sprite 5"
+  - option "Sprite 6"
+  - option "Sprite 7"
+  - option "Sprite 8"
+  - option "Sprite 9"
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/
+  - option /Sprite \d+/

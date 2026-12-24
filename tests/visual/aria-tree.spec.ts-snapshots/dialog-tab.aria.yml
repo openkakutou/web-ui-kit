@@ -1,0 +1,8 @@
+- dialog "Every kind of control":
+  - text: Every kind of control Kit input
+  - textbox "Kit input"
+  - textbox "Native input"
+  - button "First"
+  - button "Disabled" [disabled]
+  - button "Last"
+  - button "Close"

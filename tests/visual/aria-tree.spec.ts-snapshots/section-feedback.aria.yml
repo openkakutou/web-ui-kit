@@ -1,0 +1,12 @@
+- text: /\d+ items 2 errors 1 warning 3 valid/
+- button "Undo": ↶
+- text: Language
+- combobox "Language":
+  - option "English"
+  - option "Français" [selected]
+- status:
+  - text: /Exported \d+ files\./
+  - button "Dismiss": ×
+- alert:
+  - text: "Export failed: invalid key sequence in kfm.cmd."
+  - button "Dismiss": ×

@@ -283,6 +283,11 @@ export abstract class WuikToggleElement extends HTMLElement {
     this.#render();
   }
 
+  /** Gives the focus to the native control, as `focus()` on a native one does (a disabled control keeps it where it is). */
+  focus(options?: FocusOptions): void {
+    this.#input.focus(options);
+  }
+
   get checked(): boolean {
     return this.#input.checked;
   }

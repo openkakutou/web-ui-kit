@@ -1,0 +1,11 @@
+- button "Drag and drop files here, or click to browse":
+  - text: ""
+  - status
+- paragraph
+- button "Drop image files here (PNG or JPG only)":
+  - text: ""
+  - status
+- paragraph
+- button "Drag and drop files here, or click to browse" [disabled]:
+  - text: ""
+  - status

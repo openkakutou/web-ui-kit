@@ -39,8 +39,6 @@ function deepActiveElement(): HTMLElement {
   return active as HTMLElement;
 }
 
-let nextHeadingId = 0;
-
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
   <style>
@@ -130,20 +128,21 @@ TEMPLATE.innerHTML = `
       <div class="body">
         <slot></slot>
       </div>
-      <button type="button" class="close"><span aria-hidden="true">&times;</span></button>
+      <button type="button" class="close" part="close-button"><span aria-hidden="true">&times;</span></button>
     </div>
   </dialog>
 `;
 
 export class WuikDialogElement extends HTMLElement {
   static get observedAttributes(): string[] {
-    return ["open"];
+    return ["open", "close-label"];
   }
 
   readonly #dialog: HTMLDialogElement;
   readonly #headingSlot: HTMLSlotElement;
   readonly #closeButton: HTMLButtonElement;
   #unsubscribeLocaleChange: (() => void) | undefined;
+  readonly #headingObserver = new MutationObserver(() => this.#syncName());
 
   #isOpen = false;
   #triggerElement: HTMLElement | null = null;
@@ -165,9 +164,7 @@ export class WuikDialogElement extends HTMLElement {
     this.#dialog.setAttribute("role", "dialog");
     this.#dialog.setAttribute("aria-modal", "true");
 
-    this.#headingSlot.addEventListener("slotchange", () =>
-      this.#syncLabelledBy(),
-    );
+    this.#headingSlot.addEventListener("slotchange", () => this.#syncName());
     this.#closeButton.addEventListener("click", () =>
       this.#closeInternal("close-button"),
     );
@@ -176,7 +173,7 @@ export class WuikDialogElement extends HTMLElement {
   }
 
   connectedCallback(): void {
-    this.#syncLabelledBy();
+    this.#syncName();
     this.#syncCloseLabel();
     this.#unsubscribeLocaleChange = onLocaleChange(() =>
       this.#syncCloseLabel(),
@@ -192,6 +189,10 @@ export class WuikDialogElement extends HTMLElement {
   }
 
   attributeChangedCallback(name: string): void {
+    if (name === "close-label") {
+      this.#syncCloseLabel();
+      return;
+    }
     if (name !== "open") {
       return;
     }
@@ -374,23 +375,37 @@ export class WuikDialogElement extends HTMLElement {
     }
   };
 
-  #syncLabelledBy(): void {
+  /**
+   * Names the dialog with the text of its slotted heading. `aria-labelledby`
+   * cannot do it: the heading is in the page's tree, the `<dialog>` in this
+   * element's shadow tree, and an id does not cross that line (the dialog
+   * showed up unnamed in Chromium's accessibility tree).
+   */
+  #syncName(): void {
+    this.#headingObserver.disconnect();
     const [heading] = this.#headingSlot.assignedElements();
     if (!heading) {
-      this.#dialog.removeAttribute("aria-labelledby");
+      this.#dialog.removeAttribute("aria-label");
       console.warn(
         '<wuik-dialog>: no heading slotted — add a `slot="heading"` element so the dialog has an accessible name.',
       );
       return;
     }
-    if (!heading.id) {
-      heading.id = `wuik-dialog-heading-${nextHeadingId++}`;
-    }
-    this.#dialog.setAttribute("aria-labelledby", heading.id);
+    this.#dialog.setAttribute("aria-label", (heading.textContent ?? "").trim());
+    this.#headingObserver.observe(heading, {
+      childList: true,
+      characterData: true,
+      subtree: true,
+    });
   }
 
   #syncCloseLabel(): void {
-    this.#closeButton.setAttribute("aria-label", t("dialog.close", "Close"));
+    const closeLabel = (this.getAttribute("close-label") ?? "").trim();
+    let name = t("dialog.close", "Close");
+    if (closeLabel !== "") {
+      name = closeLabel;
+    }
+    this.#closeButton.setAttribute("aria-label", name);
   }
 }
 

@@ -1,0 +1,17 @@
+- tablist:
+  - tab "Identity" [selected]
+  - tab "Sprites"
+  - tab "Animations"
+  - tab "States"
+  - tab "Commands"
+  - tab "Sounds"
+  - tab "Palettes"
+- tabpanel "Identity"
+- tablist:
+  - tab "Identity" [selected]
+  - tab "Sprites"
+  - tab "Animations"
+  - tab "States"
+  - tab "Commands"
+  - tab "Sounds"
+- tabpanel "Identity"

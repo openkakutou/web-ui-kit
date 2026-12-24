@@ -374,6 +374,11 @@ export class WuikNavItemElement extends HTMLElement {
     this.#button.addEventListener("click", this.#handleClick);
   }
 
+  /** Gives the focus to the native button, as `focus()` on a native one does. */
+  focus(options?: FocusOptions): void {
+    this.#button.focus(options);
+  }
+
   connectedCallback(): void {
     this.#render();
   }
@@ -414,7 +419,7 @@ export class WuikNavItemElement extends HTMLElement {
     this.#warningBadge.setAttribute("label", "");
     const hasBadges = errors > 0 || warnings > 0;
     this.#badgeSr.textContent = hasBadges
-      ? `, ${this.getAttribute("badge-label") ?? [errors, warnings].filter(Boolean).join(", ")}`
+      ? ` (${this.getAttribute("badge-label") ?? [errors, warnings].filter(Boolean).join(", ")})`
       : "";
 
     const shortcut = this.getAttribute("shortcut") ?? "";

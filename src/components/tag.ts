@@ -88,6 +88,11 @@ export class WuikTagElement extends HTMLElement {
     this.#render();
   }
 
+  /** Gives the focus to the native control, as `focus()` on a native one does (a disabled control keeps it where it is). */
+  focus(options?: FocusOptions): void {
+    this.#tag.focus(options);
+  }
+
   #render(): void {
     const wantedName = this.hasAttribute("interactive") ? "button" : "span";
     if (this.#tag.localName !== wantedName) {

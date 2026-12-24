@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.28.0] - 2026-12-24
+
+### Added
+
+- `focus()` on the host of `<wuik-button>`, `<wuik-text-input>`, `<wuik-select>`, `<wuik-slider>`, `<wuik-color-picker>`, `<wuik-checkbox>`, `<wuik-switch>`, `<wuik-file-button>`, `<wuik-list-row>`, `<wuik-tag>` and `<wuik-nav-item>` gives the focus to the native control inside.
+- `<wuik-dialog close-label="…">` names the close button, which is also the part `close-button`.
+- `<wuik-list-row truncate>` keeps the main text on one line with an ellipsis and shows the whole text in a tooltip, only while it is cut; `<wuik-tooltip visual-only>` leaves out the `aria-description` for a text that is the trigger's name already.
+- The accessibility tree of each section of the dev page and of the open dialogs is kept as a test (`tests/visual/aria-tree.spec.ts`).
+
+### Changed
+
+- The error of a `compact` `<wuik-text-input>` is drawn as a bubble under the field while the pointer is on it or the focus is in it (it was an outline and a `title`).
+- `<wuik-select>` has its value before it is in the page: the value set, else the option marked `selected`, else the first option.
+- The warning sign of an empty `<wuik-button>` is drawn by CSS (`::after`) and is no longer in the button's text.
+- A `<wuik-sidebar-nav>` item with badges is named "Commands (2 errors, 1 warning)", not "Commands , 2 errors, 1 warning".
+
+### Fixed
+
+- `<wuik-dialog>` had no accessible name: its `aria-labelledby` pointed from a shadow tree to an id of the page's tree. It is named by the text of its heading, kept in step when the text changes.
+- `<wuik-tab-panel>` had no accessible name for the same reason: it is named by its `label`.
+- `<wuik-shortcuts-panel>` drew the Swap and Cancel buttons of a conflict in every row, not only the row in conflict (an author `display` beat `hidden`).
+
 ## [0.27.0] - 2026-12-24
 
 ### Added
@@ -276,7 +298,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Design tokens for color (with a light/dark pair), spacing, and typography, importable from the package's single CSS entrypoint. Dark mode is switched by setting `data-theme="dark"` on the page.
 
-[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.27.0...HEAD
+[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.28.0...HEAD
+[0.28.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.24.0...v0.25.0

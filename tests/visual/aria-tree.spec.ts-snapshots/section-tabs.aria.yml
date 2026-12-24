@@ -1,0 +1,5 @@
+- tablist:
+  - tab "Details" [selected]
+  - tab "History"
+  - tab "Settings"
+- tabpanel "Details": Details content
