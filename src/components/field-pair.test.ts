@@ -162,12 +162,23 @@ describe("wuik-field-pair", () => {
       expect(boxes(pair)[0]?.hasAttribute("disabled")).toBe(false);
     });
 
-    it("an error message, to both: the pair is invalid as a whole", () => {
+    it("an error: said once by the pair, both boxes outlined and none says it again", () => {
       const pair = mountPair({ label: "P", error: "From is after to." });
-      for (const box of boxes(pair))
-        expect(box.getAttribute("error")).toBe("From is after to.");
+      const message = pair.shadowRoot?.querySelector(".error") as HTMLElement;
+      expect(message.textContent).toBe("From is after to.");
+      expect(message.hidden).toBe(false);
+      for (const box of boxes(pair)) {
+        expect(box.hasAttribute("invalid")).toBe(true);
+        expect(box.hasAttribute("error")).toBe(false);
+      }
+      const group = pair.shadowRoot?.querySelector(
+        '[role="group"]',
+      ) as HTMLElement;
+      expect(group.getAttribute("aria-describedby")).toBe(message.id);
       pair.removeAttribute("error");
-      expect(boxes(pair)[1]?.hasAttribute("error")).toBe(false);
+      expect(message.hidden).toBe(true);
+      expect(boxes(pair)[1]?.hasAttribute("invalid")).toBe(false);
+      expect(group.hasAttribute("aria-describedby")).toBe(false);
     });
   });
 

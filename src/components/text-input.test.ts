@@ -606,6 +606,38 @@ describe("wuik-text-input", () => {
       );
     });
 
+    it("draws the magnifier's handle from the ring outwards at 45 degrees, so it does not read as a Q", () => {
+      const el = mountTextInput({ type: "search", label: "Find" });
+      const ring = el.shadowRoot?.querySelector(
+        ".search-icon circle",
+      ) as SVGCircleElement;
+      const handle = el.shadowRoot?.querySelector(
+        ".search-icon path",
+      ) as SVGPathElement;
+      const [, x1, y1, x2, y2] = (handle.getAttribute("d") ?? "")
+        .match(/M([\d.]+) ?([\d.]+)L([\d.]+) ?([\d.]+)/)
+        ?.map(Number) as number[];
+      const [cx, cy, r] = ["cx", "cy", "r"].map((name) =>
+        Number(ring.getAttribute(name)),
+      );
+      expect(x2 - (x1 as number)).toBeCloseTo(
+        (y2 as number) - (y1 as number),
+        5,
+      );
+      expect(
+        Math.hypot(
+          (x1 as number) - (cx as number),
+          (y1 as number) - (cy as number),
+        ),
+      ).toBeGreaterThanOrEqual(r as number);
+      expect(
+        Math.hypot(
+          (x2 as number) - (cx as number),
+          (y2 as number) - (cy as number),
+        ),
+      ).toBeGreaterThan((r as number) + 3);
+    });
+
     it("draws no magnifier for a field that is not a search, and follows the type", () => {
       const el = mountTextInput({ label: "Name" });
       const icon = el.shadowRoot?.querySelector(".search-icon") as HTMLElement;
@@ -731,5 +763,16 @@ describe("wuik-text-input — localization", () => {
 
       expect(describedByIds(el)).toEqual([hintEl(el).id]);
     });
+  });
+
+  it("`invalid` outlines the box and marks it invalid, with no message of its own", () => {
+    const el = mountTextInput({ label: "Name" });
+    el.setAttribute("invalid", "");
+    expect(wrapperEl(el).classList.contains("is-invalid")).toBe(true);
+    const input = el.shadowRoot?.querySelector("input") as HTMLInputElement;
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(input.hasAttribute("aria-describedby")).toBe(false);
+    el.removeAttribute("invalid");
+    expect(wrapperEl(el).classList.contains("is-invalid")).toBe(false);
   });
 });

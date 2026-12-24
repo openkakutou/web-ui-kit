@@ -9,9 +9,10 @@
 - text: Camera bounds
 - group "Camera bounds":
   - spinbutton "left" [invalid]: /\d+/
-  - status: Left is after right.
+  - status
   - spinbutton "right" [invalid]: /\d+/
-  - status: Left is after right.
+  - status
+- status: Left is after right.
 - text: Locked
 - group "Locked":
   - spinbutton "X" [disabled]: "1"

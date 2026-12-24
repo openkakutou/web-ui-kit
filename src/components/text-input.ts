@@ -97,31 +97,26 @@ TEMPLATE.innerHTML = `
       padding-right: calc(var(--wuik-control-height) - var(--wuik-space-1));
     }
 
-    /* A magnifier drawn with borders: a ring and its handle, no font or image to load. */
+    /* A magnifier: a ring and a handle leaving it at 45 degrees, drawn as an inline SVG (no font or image to load). */
     .search-icon {
       position: absolute;
       top: 50%;
       left: var(--wuik-space-3);
-      width: 0.6rem;
-      height: 0.6rem;
-      box-sizing: border-box;
-      border: 2px solid var(--wuik-color-text-muted);
-      border-radius: 50%;
-      transform: translateY(-65%);
+      width: 0.875rem;
+      height: 0.875rem;
+      transform: translateY(-50%);
+      color: var(--wuik-color-text-muted);
       pointer-events: none;
     }
 
-    .search-icon::after {
-      content: "";
-      position: absolute;
-      top: 100%;
-      left: 100%;
-      width: 2px;
-      height: 0.3rem;
-      margin: -2px 0 0 -3px;
-      background: var(--wuik-color-text-muted);
-      transform: rotate(-45deg);
-      transform-origin: top;
+    .search-icon svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
     }
 
     .search-icon[hidden] {
@@ -240,7 +235,7 @@ TEMPLATE.innerHTML = `
       <span class="label-text"></span><span class="required-marker" aria-hidden="true" hidden> *</span>
     </label>
     <div class="control">
-      <span class="search-icon" aria-hidden="true" hidden></span>
+      <span class="search-icon" aria-hidden="true" hidden><svg viewBox="0 0 16 16"><circle cx="6.5" cy="6.5" r="4.5"></circle><path d="M9.9 9.9L14.5 14.5"></path></svg></span>
       <input type="text" />
       <button class="clear" type="button" hidden>✕</button>
     </div>
@@ -259,6 +254,7 @@ export class WuikTextInputElement extends HTMLElement {
       "value",
       "disabled",
       "error",
+      "invalid",
       "type",
       "min",
       "max",
@@ -488,6 +484,11 @@ export class WuikTextInputElement extends HTMLElement {
       return;
     }
 
+    if (this.hasAttribute("invalid")) {
+      this.#applyValidity({ invalid: true, reason: null });
+      return;
+    }
+
     const validity = resolveTextInputValidity({
       required: this.hasAttribute("required"),
       value: this.#input.value,
@@ -506,9 +507,12 @@ export class WuikTextInputElement extends HTMLElement {
   }): void {
     this.#wrapper.classList.toggle("is-invalid", validity.invalid);
     const describedBy = this.#hint.hidden ? [] : [this.#hint.id];
+    const message = this.#messageFor(validity.reason);
     if (validity.invalid) {
       this.#input.setAttribute("aria-invalid", "true");
-      describedBy.push(this.#error.id);
+      if (message !== "") {
+        describedBy.push(this.#error.id);
+      }
     } else {
       this.#input.removeAttribute("aria-invalid");
     }
@@ -517,7 +521,7 @@ export class WuikTextInputElement extends HTMLElement {
     } else {
       this.#input.removeAttribute("aria-describedby");
     }
-    this.#error.textContent = this.#messageFor(validity.reason);
+    this.#error.textContent = message;
   }
 
   #messageFor(reason: TextInputValidityReason): string {

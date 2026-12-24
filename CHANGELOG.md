@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.1] - 2026-12-24
+
+### Changed
+
+- The magnifier of a search `<wuik-text-input>` is a small inline SVG: its handle leaves the ring at 45 degrees and ends outside it, so it no longer reads as the letter Q.
+- `<wuik-field-pair>`: its `error` is said once, under the pair, and describes the group; both boxes are outlined (through a new `invalid` attribute of `<wuik-text-input>`, which outlines a box and marks it invalid without a message of its own). Before, the same message was given to each box and read twice.
+
+
 ## [0.29.0] - 2026-12-24
 
 ### Added
@@ -320,7 +328,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Design tokens for color (with a light/dark pair), spacing, and typography, importable from the package's single CSS entrypoint. Dark mode is switched by setting `data-theme="dark"` on the page.
 
-[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.0...HEAD
+[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.1...HEAD
+[0.29.1]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.0...v0.29.1
 [0.29.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.28.0...v0.29.0
 [0.28.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.27.0...v0.28.0
 [0.27.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.26.0...v0.27.0

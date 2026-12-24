@@ -9,8 +9,10 @@
  * box is a compact `<wuik-text-input type="number">` named by its caption
  * (`first-label`, `second-label`, "X" and "Y" by default, drawn beside the box
  * and hidden from assistive technology, which has the group's name and the
- * box's). `min`, `max`, `step`, `disabled` and `error` go to both boxes: the
- * pair is valid or not as a whole.
+ * box's). `min`, `max`, `step` and `disabled` go to both boxes. `error` is the
+ * pair's as a whole: both boxes are outlined (their `invalid` attribute), the
+ * message is drawn and read once, under the pair, and names the group
+ * (`aria-describedby`).
  *
  * Values are the strings of the boxes: the `first` and `second` properties and
  * attributes. The pair sends `wuik-input` as a box is typed in and
@@ -52,6 +54,16 @@ TEMPLATE.innerHTML = `
       font-size: var(--wuik-font-size-sm);
     }
 
+    .error {
+      margin-top: var(--wuik-space-1);
+      color: var(--wuik-color-text);
+      font-size: var(--wuik-font-size-sm);
+    }
+
+    .error[hidden] {
+      display: none;
+    }
+
     wuik-text-input {
       width: var(--wuik-field-pair-box-width, 4.5rem);
     }
@@ -67,9 +79,12 @@ TEMPLATE.innerHTML = `
     <span class="caption" aria-hidden="true"></span>
     <wuik-text-input compact type="number"></wuik-text-input>
   </div>
+  <div class="error" role="status" hidden></div>
 `;
 
-const FORWARDED = ["min", "max", "step", "disabled", "error"];
+const FORWARDED = ["min", "max", "step", "disabled"];
+
+let errorCount = 0;
 
 export class WuikFieldPairElement extends HTMLElement {
   static get observedAttributes(): string[] {
@@ -80,6 +95,7 @@ export class WuikFieldPairElement extends HTMLElement {
       "first-label",
       "second-label",
       ...FORWARDED,
+      "error",
     ];
   }
 
@@ -87,6 +103,7 @@ export class WuikFieldPairElement extends HTMLElement {
   readonly #group: HTMLElement;
   readonly #captions: HTMLElement[];
   readonly #boxes: HTMLElement[];
+  readonly #error: HTMLElement;
   #warned = false;
 
   constructor() {
@@ -97,6 +114,8 @@ export class WuikFieldPairElement extends HTMLElement {
     this.#group = shadow.querySelector('[role="group"]') as HTMLElement;
     this.#captions = [...shadow.querySelectorAll<HTMLElement>(".caption")];
     this.#boxes = [...shadow.querySelectorAll<HTMLElement>("wuik-text-input")];
+    this.#error = shadow.querySelector(".error") as HTMLElement;
+    this.#error.id = `wuik-field-pair-error-${++errorCount}`;
     for (const name of ["wuik-input", "wuik-change"] as const) {
       shadow.addEventListener(name, (event) => this.#forward(event, name));
     }
@@ -182,7 +201,23 @@ export class WuikFieldPairElement extends HTMLElement {
         }
       }
     });
+    this.#renderError();
     this.#syncValues();
+  }
+
+  /** The message is the pair's, said once; both boxes are outlined while it stands. */
+  #renderError(): void {
+    const message = this.getAttribute("error") ?? "";
+    this.#error.textContent = message;
+    this.#error.hidden = message === "";
+    for (const box of this.#boxes) {
+      box.toggleAttribute("invalid", message !== "");
+    }
+    if (message === "") {
+      this.#group.removeAttribute("aria-describedby");
+    } else {
+      this.#group.setAttribute("aria-describedby", this.#error.id);
+    }
   }
 
   /** Sets a box's value from the attribute only when the attribute changed, so typing is never overwritten by an unrelated change. */
