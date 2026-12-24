@@ -8,7 +8,8 @@
  * `compact` shows one short word ("Light", "Dark") for a toolbar with no room
  * for the long text, and keeps the full text as the accessible name (WCAG
  * 2.5.3, label in name). Every switch on the page refreshes when any of them,
- * a controller, or the locale changes.
+ * a controller, the locale, or anything else that sets `data-theme` on the
+ * root element changes.
  */
 
 import { onLocaleChange, t } from "../i18n/i18n.ts";
@@ -41,6 +42,7 @@ export class WuikThemeSwitchElement extends HTMLElement {
   #controller: ThemeController = createThemeController();
   #stopTheme: (() => void) | undefined;
   #stopLocale: (() => void) | undefined;
+  readonly #themeObserver = new MutationObserver(() => this.#render());
 
   constructor() {
     super();
@@ -56,10 +58,17 @@ export class WuikThemeSwitchElement extends HTMLElement {
     );
     this.#stopTheme = this.#controller.onChange(() => this.#render());
     this.#stopLocale = onLocaleChange(() => this.#render());
+    // The page's `data-theme` is set by other things too (an inline script
+    // before the first paint, an app's own code, a test): follow it.
+    this.#themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
     this.#render();
   }
 
   disconnectedCallback(): void {
+    this.#themeObserver.disconnect();
     this.#stopTheme?.();
     this.#stopLocale?.();
     this.#stopTheme = undefined;

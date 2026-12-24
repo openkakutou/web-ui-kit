@@ -28,6 +28,8 @@ import "../src/components/switch.ts";
 import "../src/components/sidebar-nav.ts";
 import "../src/components/toast.ts";
 import "../src/theme/theme-switch.ts";
+import "../src/components/progress.ts";
+import "../src/components/empty-state.ts";
 import { attachListNavigation } from "../src/components/list-navigation.ts";
 import { initI18n } from "../src/i18n/i18n.ts";
 import { ShortcutManager } from "../src/shortcuts/shortcut-manager.ts";
@@ -658,6 +660,31 @@ app.insertAdjacentHTML(
         <tr><td style="padding: 4px;">2</td><td style="padding: 4px;"><wuik-text-input compact type="number" min="1" value="4" aria-label="Frame 2 duration" style="width: 64px;"></wuik-text-input></td><td style="padding: 4px;"><wuik-text-input compact type="number" value="3" error="Not a position." aria-label="Frame 2 X" style="width: 64px;"></wuik-text-input></td></tr>
       </tbody>
     </table>
+  </div>
+`,
+);
+
+// Backlog items 031 to 033 (tooltip and toast audits, progress and empty
+// state), appended last like every section above.
+app.insertAdjacentHTML(
+  "beforeend",
+  `
+  <h2>Progress and empty states</h2>
+  <div id="section-progress-empty" style="display: flex; flex-direction: column; gap: 16px; max-width: 420px;">
+    <wuik-progress label="Loading files" value="30" max="120" value-text="30 of 120 files"></wuik-progress>
+    <wuik-progress label="Export" value="100"></wuik-progress>
+    <wuik-progress label="Saving"></wuik-progress>
+    <wuik-empty-state heading="No frames yet" description="Add a frame to start the animation.">
+      <span slot="icon" aria-hidden="true">◇</span>
+      <wuik-button slot="actions" variant="secondary">Add frame</wuik-button>
+    </wuik-empty-state>
+    <wuik-empty-state description="Choose an animation in the list to edit its frames and boxes."></wuik-empty-state>
+  </div>
+
+  <h2>Toast with an action</h2>
+  <div id="section-toast-action" style="display: flex; flex-direction: column; gap: 8px; max-width: 420px;">
+    <wuik-toast variant="info" duration="0">Frame deleted.<wuik-button slot="action" variant="ghost">Undo</wuik-button></wuik-toast>
+    <wuik-toast variant="success" duration="0">Exported 12 files.</wuik-toast>
   </div>
 `,
 );

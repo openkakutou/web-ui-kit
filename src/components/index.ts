@@ -8,6 +8,7 @@ export { WuikButtonElement } from "./button.ts";
 export { WuikCheckboxElement } from "./checkbox.ts";
 export { WuikColorPickerElement } from "./color-picker.ts";
 export { WuikDialogElement } from "./dialog.ts";
+export { WuikEmptyStateElement } from "./empty-state.ts";
 export { WuikFileButtonElement } from "./file-button.ts";
 export { WuikFileDropZoneElement } from "./file-drop-zone.ts";
 export { WuikHelpHintElement } from "./help-hint.ts";
@@ -15,6 +16,7 @@ export { attachListNavigation } from "./list-navigation.ts";
 export type { ListNavigationOptions } from "./list-navigation.ts";
 export { WuikListRowElement } from "./list-row.ts";
 export { WuikPanelElement } from "./panel.ts";
+export { WuikProgressElement } from "./progress.ts";
 export {
   WuikRadioGroupElement,
   WuikRadioOptionElement,

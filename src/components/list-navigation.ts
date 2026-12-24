@@ -20,7 +20,9 @@
  * built again, or one that shows and hides rows, needs nothing more.
  *
  * `preferredRow` names the row that holds the tab stop until a row has been
- * used (the selected one), when it is visible.
+ * used (the selected one), when it is visible. A row that the app marks with
+ * the `selected` attribute takes the tab stop too, as long as the focus is not
+ * in the list, so an app that selects from its own code needs nothing more.
  *
  * With `onChoose`, the keys also choose rows, as in the multi-select listbox
  * pattern: an arrow key, Home, End or type-ahead choose the row they land on;
@@ -228,14 +230,42 @@ export function attachListNavigation(
   list.addEventListener("focusin", handleFocusin);
   list.addEventListener("click", handleClick);
 
+  /**
+   * A row the app marks `selected` gets the tab stop, as the listbox pattern
+   * puts the focus on the selected option when the user comes in. Not while
+   * the focus is in the list: the user is moving there, and an app that
+   * chooses rows as they go (`onChoose`) marks them under the user's hands.
+   * When several rows are selected, the row holding the tab stop keeps it if
+   * it is one of them, else the first visible one takes it.
+   */
+  function followAppSelection(): void {
+    if (list.contains(document.activeElement)) {
+      return;
+    }
+    const rows = visibleRows(list);
+    const selectedRows = rows.filter((row) => row.hasAttribute("selected"));
+    const [first] = selectedRows;
+    if (first === undefined) {
+      return;
+    }
+    if (current === null || !selectedRows.includes(current)) {
+      current = first;
+    }
+  }
+
   // A row builds its inner button when connected, and rows come and go:
   // paint again after each change of the list.
-  const observer = new MutationObserver(paint);
+  const observer = new MutationObserver((records) => {
+    if (records.some((record) => record.attributeName === "selected")) {
+      followAppSelection();
+    }
+    paint();
+  });
   observer.observe(list, {
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ["hidden"],
+    attributeFilter: ["hidden", "selected"],
   });
   paint();
 

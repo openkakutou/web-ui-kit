@@ -81,4 +81,55 @@ describe("wuik-theme-switch", () => {
     createThemeController(KEY).set("light");
     expect(buttonOf(element).textContent).toBe("Switch to light mode");
   });
+
+  describe("a data-theme set by something other than the controller", () => {
+    const flush = () => Promise.resolve();
+
+    it("follows the attribute when a script or a test changes it after the switch is shown", async () => {
+      const element = mountSwitch();
+      expect(buttonOf(element).textContent).toBe("Switch to light mode");
+      document.documentElement.setAttribute("data-theme", "light");
+      await flush();
+      expect(buttonOf(element).textContent).toBe("Switch to dark mode");
+      document.documentElement.setAttribute("data-theme", "dark");
+      await flush();
+      expect(buttonOf(element).textContent).toBe("Switch to light mode");
+    });
+
+    it("reads dark when the attribute is removed", async () => {
+      document.documentElement.setAttribute("data-theme", "light");
+      const element = mountSwitch();
+      expect(buttonOf(element).textContent).toBe("Switch to dark mode");
+      document.documentElement.removeAttribute("data-theme");
+      await flush();
+      expect(buttonOf(element).textContent).toBe("Switch to light mode");
+    });
+
+    it("reads the attribute when it is shown, whatever set it before", () => {
+      document.documentElement.setAttribute("data-theme", "light");
+      expect(buttonOf(mountSwitch()).textContent).toBe("Switch to dark mode");
+    });
+
+    it("shows the theme the page ends with when the attribute changes between the first paint and the connection of the switch", async () => {
+      const element = document.createElement("wuik-theme-switch");
+      document.documentElement.setAttribute("data-theme", "light");
+      document.body.appendChild(element);
+      document.documentElement.setAttribute("data-theme", "dark");
+      await flush();
+      expect(buttonOf(element).textContent).toBe("Switch to light mode");
+    });
+
+    it("stops watching once removed, and watches again when added back", async () => {
+      const element = mountSwitch();
+      element.remove();
+      document.documentElement.setAttribute("data-theme", "light");
+      await flush();
+      expect(buttonOf(element).textContent).toBe("Switch to light mode");
+      document.body.appendChild(element);
+      expect(buttonOf(element).textContent).toBe("Switch to dark mode");
+      document.documentElement.setAttribute("data-theme", "dark");
+      await flush();
+      expect(buttonOf(element).textContent).toBe("Switch to light mode");
+    });
+  });
 });

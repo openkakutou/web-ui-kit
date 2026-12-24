@@ -100,4 +100,87 @@ describe("wuik-toast", () => {
     vi.advanceTimersByTime(60_000);
     expect(region.children).toHaveLength(1);
   });
+
+  describe("on a narrow screen and for the keyboard", () => {
+    it("never wider than the screen minus its margins", () => {
+      const toastCss = mountRegion()
+        .show({ message: "Saved" })
+        .shadowRoot?.querySelector("style")?.textContent;
+      expect(toastCss).toMatch(/max-width:\s*min\(24rem,\s*100%\)/);
+      const regionCss =
+        mountRegion().shadowRoot?.querySelector("style")?.textContent;
+      expect(regionCss).toMatch(
+        /max-width:\s*calc\(100vw - 2 \* var\(--wuik-space-4\)\)/,
+      );
+    });
+
+    it("is dismissed by Escape while the focus is in it", () => {
+      const region = mountRegion();
+      const toast = region.show({ message: "Saved", duration: 0 });
+      const handler = vi.fn();
+      toast.addEventListener("wuik-dismiss", handler);
+      toast.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+      expect(handler).toHaveBeenCalledOnce();
+      expect(region.children).toHaveLength(0);
+    });
+
+    it("leaves other keys alone", () => {
+      const region = mountRegion();
+      const toast = region.show({ message: "Saved", duration: 0 });
+      toast.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+      expect(region.children).toHaveLength(1);
+    });
+  });
+
+  describe("action", () => {
+    it("shows a button after the message with the label given to show()", () => {
+      const region = mountRegion();
+      const toast = region.show({
+        message: "Frame deleted",
+        action: { label: "Undo", onAction: () => {} },
+      });
+      const action = toast.querySelector('[slot="action"]') as HTMLElement;
+      expect(action.tagName.toLowerCase()).toBe("wuik-button");
+      expect(action.textContent).toBe("Undo");
+      expect(
+        toast.shadowRoot?.querySelector('slot[name="action"]'),
+      ).not.toBeNull();
+    });
+
+    it("runs the handler once on a click and dismisses the toast", () => {
+      const region = mountRegion();
+      const onAction = vi.fn();
+      const toast = region.show({
+        message: "Frame deleted",
+        duration: 0,
+        action: { label: "Undo", onAction },
+      });
+      const dismissed = vi.fn();
+      toast.addEventListener("wuik-dismiss", dismissed);
+      (toast.querySelector('[slot="action"]') as HTMLElement).click();
+      expect(onAction).toHaveBeenCalledOnce();
+      expect(dismissed).toHaveBeenCalledOnce();
+      expect(region.children).toHaveLength(0);
+    });
+
+    it("keeps an action toast on screen while the focus is on its button", () => {
+      const region = mountRegion();
+      const toast = region.show({
+        message: "Frame deleted",
+        action: { label: "Undo", onAction: () => {} },
+      });
+      toast.dispatchEvent(new Event("focusin"));
+      vi.advanceTimersByTime(60000);
+      expect(region.children).toHaveLength(1);
+    });
+
+    it("has no action slot content for a plain toast", () => {
+      const toast = mountRegion().show({ message: "Saved" });
+      expect(toast.querySelector('[slot="action"]')).toBeNull();
+    });
+  });
 });

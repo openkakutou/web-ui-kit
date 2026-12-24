@@ -476,3 +476,102 @@ test("Tab and Shift+Tab go round every control of a dialog, kit components inclu
     ),
   ).toBe(false);
 });
+
+test.describe("on a 390 px wide screen", () => {
+  test.use({ viewport: { width: 390, height: 700 } });
+
+  const inside = (box: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }) =>
+    box.x >= 0 &&
+    box.y >= 0 &&
+    box.x + box.width <= 390 &&
+    box.y + box.height <= 700;
+
+  for (const edge of [
+    { name: "left", style: "left: 2px; top: 300px" },
+    { name: "right", style: "right: 2px; top: 360px" },
+    { name: "top", style: "left: 150px; top: 2px" },
+    { name: "bottom", style: "left: 150px; bottom: 2px" },
+  ]) {
+    test(`a tooltip on a trigger at the ${edge.name} edge stays on the screen when the keyboard shows it`, async ({
+      page,
+    }) => {
+      await page.evaluate((style) => {
+        document.body.innerHTML = `<wuik-tooltip id="edge" text="A fairly long tooltip text that wraps onto lines" style="position: fixed; ${style}"><wuik-button icon aria-label="Add">+</wuik-button></wuik-tooltip>`;
+      }, edge.style);
+      await page.locator("#edge >> button").focus();
+      const box = await page.locator("#edge >> .tip").boundingBox();
+      if (!box) {
+        throw new Error("the tooltip has no box");
+      }
+      expect(inside(box)).toBe(true);
+    });
+  }
+
+  test("a tooltip open in a dialog takes the first Escape and leaves the dialog open", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      document.body.innerHTML = `<wuik-dialog id="d"><span slot="heading">Dialog</span><wuik-tooltip id="tip" text="A tip"><wuik-button icon aria-label="Add" id="add">+</wuik-button></wuik-tooltip></wuik-dialog>`;
+      (
+        document.querySelector("#d") as HTMLElement & { showModal(): void }
+      ).showModal();
+      (document.querySelector("#add") as HTMLElement)?.shadowRoot
+        ?.querySelector("button")
+        ?.focus();
+    });
+    await expect(page.locator("#tip >> .tip")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#tip >> .tip")).toBeHidden();
+    expect(await page.locator("#d").getAttribute("open")).not.toBeNull();
+    await page.keyboard.press("Escape");
+    expect(await page.locator("#d").getAttribute("open")).toBeNull();
+  });
+
+  test("toasts keep a margin on both sides, whatever their text", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        "<wuik-toast-region id='r'></wuik-toast-region>";
+      const region = document.querySelector("#r") as HTMLElement & {
+        show(options: {
+          message: string;
+          variant?: string;
+          duration?: number;
+        }): void;
+      };
+      region.show({
+        message:
+          "Exported 12 files successfully to the folder you chose, with a long sentence that has to wrap",
+        variant: "success",
+        duration: 0,
+      });
+    });
+    const box = await page.locator("wuik-toast").boundingBox();
+    if (!box) {
+      throw new Error("the toast has no box");
+    }
+    expect(box.x).toBeGreaterThanOrEqual(16);
+    expect(box.x + box.width).toBeLessThanOrEqual(390 - 16);
+  });
+
+  test("a progress bar and an empty state fit the width of the screen", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      document.body.innerHTML =
+        '<wuik-progress label="x" value="40"></wuik-progress><wuik-empty-state heading="Nothing" description="A long explanation of what to do, which has to wrap at this width without going sideways."></wuik-empty-state>';
+    });
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow).toBe(0);
+  });
+});

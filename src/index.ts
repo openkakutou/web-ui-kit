@@ -1,4 +1,5 @@
 import "./tokens/index.css";
+import "./tag-names.ts";
 
 export { version } from "./version.ts";
 export * from "./components/index.ts";

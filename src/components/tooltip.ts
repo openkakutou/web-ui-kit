@@ -4,12 +4,17 @@
  * dismissible with Escape, and kept open while the pointer is over the
  * tooltip itself (WCAG 1.4.13).
  *
+ * The tooltip stays inside the screen: it goes to the other side of its
+ * trigger when there is no room, and is shifted sideways back in near an edge.
+ *
  * The first slotted element also receives `aria-description` with the same
  * text: an `aria-describedby` reference cannot cross the shadow boundary, so
  * the description is set directly on the light-DOM trigger.
  */
 
 let nextTooltipId = 0;
+/** The least room left between a tooltip and the edge of the screen. */
+const VIEWPORT_GAP_PX = 8;
 
 const TEMPLATE = document.createElement("template");
 TEMPLATE.innerHTML = `
@@ -26,9 +31,6 @@ TEMPLATE.innerHTML = `
 
     .tip {
       position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      bottom: calc(100% + var(--wuik-space-1));
       z-index: 1000;
       max-width: 16rem;
       width: max-content;
@@ -43,16 +45,32 @@ TEMPLATE.innerHTML = `
       pointer-events: auto;
     }
 
-    :host([placement="bottom"]) .tip {
-      bottom: auto;
+    .tip[data-side="top"],
+    .tip[data-side="bottom"] {
+      left: 50%;
+      transform: translateX(calc(-50% + var(--wuik-tooltip-shift, 0px)));
+    }
+
+    .tip[data-side="top"] {
+      bottom: calc(100% + var(--wuik-space-1));
+    }
+
+    .tip[data-side="bottom"] {
       top: calc(100% + var(--wuik-space-1));
     }
 
-    :host([placement="right"]) .tip {
-      left: calc(100% + var(--wuik-space-1));
-      bottom: auto;
+    .tip[data-side="right"],
+    .tip[data-side="left"] {
       top: 50%;
       transform: translateY(-50%);
+    }
+
+    .tip[data-side="right"] {
+      left: calc(100% + var(--wuik-space-1));
+    }
+
+    .tip[data-side="left"] {
+      right: calc(100% + var(--wuik-space-1));
     }
 
     .tip[hidden] {
@@ -60,7 +78,7 @@ TEMPLATE.innerHTML = `
     }
   </style>
   <slot></slot>
-  <span class="tip" role="tooltip" hidden></span>
+  <span class="tip" role="tooltip" data-side="top" hidden></span>
 `;
 
 export class WuikTooltipElement extends HTMLElement {
@@ -128,11 +146,64 @@ export class WuikTooltipElement extends HTMLElement {
     }
   }
 
+  /** The side `placement` asks for: `bottom` or `right`, else above. */
+  #preferredSide(): "top" | "bottom" | "right" {
+    const placement = this.getAttribute("placement");
+    if (placement === "bottom" || placement === "right") {
+      return placement;
+    }
+    return "top";
+  }
+
+  /**
+   * Keeps the tip inside the screen (an 8px gap), measured each time it
+   * opens: above goes below when there is no room above, below goes above,
+   * right goes left, and a tip centred on its trigger is shifted sideways
+   * back in (a trigger near the edge of a narrow screen).
+   */
+  #keepInViewport(): void {
+    const tip = this.#tip;
+    const preferred = this.#preferredSide();
+    tip.dataset.side = preferred;
+    tip.style.setProperty("--wuik-tooltip-shift", "0px");
+    const viewportWidth = document.documentElement.clientWidth;
+    const viewportHeight = window.innerHeight;
+    let rect = tip.getBoundingClientRect();
+    if (preferred === "top" && rect.top < VIEWPORT_GAP_PX) {
+      tip.dataset.side = "bottom";
+    } else if (
+      preferred === "bottom" &&
+      rect.bottom > viewportHeight - VIEWPORT_GAP_PX
+    ) {
+      tip.dataset.side = "top";
+    } else if (
+      preferred === "right" &&
+      rect.right > viewportWidth - VIEWPORT_GAP_PX
+    ) {
+      tip.dataset.side = "left";
+    }
+    rect = tip.getBoundingClientRect();
+    if (tip.dataset.side === "right" || tip.dataset.side === "left") {
+      return;
+    }
+    let shift = 0;
+    if (rect.left < VIEWPORT_GAP_PX) {
+      shift = VIEWPORT_GAP_PX - rect.left;
+    } else if (rect.right > viewportWidth - VIEWPORT_GAP_PX) {
+      shift = viewportWidth - VIEWPORT_GAP_PX - rect.right;
+    }
+    tip.style.setProperty("--wuik-tooltip-shift", `${shift}px`);
+  }
+
   readonly #show = (): void => {
     if (!this.#text()) {
       return;
     }
+    const wasHidden = this.#tip.hidden;
     this.#tip.hidden = false;
+    if (wasHidden) {
+      this.#keepInViewport();
+    }
     document.addEventListener("keydown", this.#handleKeydown);
   };
 

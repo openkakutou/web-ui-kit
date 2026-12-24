@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import "./button.ts";
 import "./dialog.ts";
 import "./text-input.ts";
+import "./tooltip.ts";
 
 /**
  * jsdom does not implement `HTMLDialogElement.prototype.showModal` at all
@@ -494,6 +495,31 @@ describe("wuik-dialog", () => {
       tab();
       dialog.removeAttribute("open");
       expect(document.activeElement).toBe(opener);
+    });
+  });
+
+  describe("Escape with a tooltip open inside", () => {
+    it("closes the tooltip first and leaves the dialog open, closing it on the next Escape", () => {
+      const dialog = mountDialog(
+        '<span slot="heading">x</span><wuik-tooltip id="tip" text="Tip"><button id="b" type="button">+</button></wuik-tooltip>',
+      ) as HTMLElement & { showModal(): void };
+      dialog.showModal();
+      const tooltip = dialog.querySelector("#tip") as HTMLElement & {
+        open: boolean;
+      };
+      tooltip.dispatchEvent(new Event("focusin"));
+      expect(tooltip.open).toBe(true);
+
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+      expect(tooltip.open).toBe(false);
+      expect(dialog.hasAttribute("open")).toBe(true);
+
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+      expect(dialog.hasAttribute("open")).toBe(false);
     });
   });
 });

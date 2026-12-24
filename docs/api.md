@@ -9,7 +9,7 @@
 | `@openkakutou/web-ui-kit` | `dist/web-ui-kit.js` | JavaScript/TypeScript exports (`src/index.ts`) |
 | `@openkakutou/web-ui-kit/tokens.css` | `dist/web-ui-kit.css` | Design tokens (`src/tokens/index.css`) |
 
-The package ships its type declarations: `types` and the `types` condition of `exports` point at `dist/types/src/index.d.ts` (and `dist/types/src/testing/visual-preset.d.ts` for the preset), emitted by `tsc -p tsconfig.build.json` after the bundle. An app does not write its own `declare module "@openkakutou/web-ui-kit"`. The declarations import types from `i18next`, a dependency of the kit. The custom elements are not added to `HTMLElementTagNameMap`: `document.createElement("wuik-button")` is an `HTMLElement`, as before.
+The package ships its type declarations: `types` and the `types` condition of `exports` point at `dist/types/src/index.d.ts` (and `dist/types/src/testing/visual-preset.d.ts` for the preset), emitted by `tsc -p tsconfig.build.json` after the bundle. An app does not write its own `declare module "@openkakutou/web-ui-kit"`. The declarations import types from `i18next`, a dependency of the kit. Every element is in `HTMLElementTagNameMap` (`src/tag-names.ts`), so `document.createElement("wuik-button")` and `querySelector("wuik-tabs")` are typed with the element's class; an app's own cast to a class of its own still compiles (tried on the seven apps).
 
 ## JavaScript exports (`src/index.ts`)
 
@@ -31,6 +31,8 @@ The package ships its type declarations: `types` and the `types` condition of `e
 | `WuikRadioGroupElement` | custom element class (`<wuik-radio-group>`) | `src/components/radio-group.ts` |
 | `WuikRadioOptionElement` | custom element class (`<wuik-radio-option>`) | `src/components/radio-group.ts` |
 | `WuikButtonElement` | custom element class (`<wuik-button>`) | `src/components/button.ts` |
+| `WuikProgressElement` | custom element class (`<wuik-progress>`) | `src/components/progress.ts` |
+| `WuikEmptyStateElement` | custom element class (`<wuik-empty-state>`) | `src/components/empty-state.ts` |
 | `WuikSpinnerElement` | custom element class (`<wuik-spinner>`) | `src/components/spinner.ts` |
 | `WuikTextInputElement` | custom element class (`<wuik-text-input>`) | `src/components/text-input.ts` |
 | `WuikCheckboxElement` | custom element class (`<wuik-checkbox>`) | `src/components/checkbox.ts` |
@@ -87,11 +89,12 @@ Behavior:
 - Keyboard in horizontal orientation (default): `ArrowLeft`/`ArrowRight` move selection with wrap-around at the ends. Keyboard in vertical orientation: `ArrowUp`/`ArrowDown` move selection instead, with the same wrap-around; `ArrowLeft`/`ArrowRight` do nothing. `Home`/`End` jump to the first/last tab in either orientation. Roving tabindex — only the selected tab button is in the page's tab order.
 - Full ARIA tabs pattern: `role="tablist"`/`"tab"`/`"tabpanel"`, `aria-selected`, `aria-controls`/`aria-labelledby` pairing each tab to its panel. `aria-orientation="vertical"` is set on the tablist in vertical orientation and omitted otherwise (the ARIA default for a tablist is already horizontal) — see `.vibe/decisions/020-tabs-vertical-orientation-and-baseline-shift-avoidance.md`.
 - If the tab or its panel held focus when the selection changes, focus follows to the newly selected tab button rather than being lost.
-- A strip with more tabs than fit scrolls, and fades the edge that hides tabs (start, end or both) until it is scrolled to that end, so a narrow screen shows that there is more.
+- A horizontal strip with more tabs than fit scrolls, fades the edge that hides tabs (start, end or both) until it is scrolled to that end, and shows an arrow button at each end that scrolls it by three quarters of its width (at once, not smoothly, under `prefers-reduced-motion: reduce`). The arrow on a side with nothing more is disabled. The arrows are for the pointer and the finger: they are out of the Tab order and `aria-hidden`, since the arrow keys of the tabs reach every tab and keep the selected one in view. A vertical strip has the fade only.
+- The app selects with `select(index)` or the `selectedIndex` property (which also reads the current index, user's choices included). That never moves the focus, scrolls the tab into view, ignores an index that is not a tab (no wrap-around, unlike the arrow keys) and the tab already selected, and does nothing while there are no panels.
 
 | Event | Detail | Fired when |
 |---|---|---|
-| `wuik-tab-change` (bubbles, composed) | `{ index: number, panel: WuikTabPanelElement, trigger: "navigation" \| "activation" }` | The user selects a tab. `"navigation"`: an arrow key, `Home` or `End` (the selection follows focus). `"activation"`: a click, `Enter` or `Space`; also emitted for the already selected tab, so an app can move focus into the panel on `Enter`. Not emitted for the initial render or when panels are added or removed. |
+| `wuik-tab-change` (bubbles, composed) | `{ index: number, panel: WuikTabPanelElement, trigger: "navigation" \| "activation" \| "api" }` | A tab is selected. `"api"`: the app's own `select()` or `selectedIndex`, so a handler can tell it from the user's. Otherwise the user selects a tab. `"navigation"`: an arrow key, `Home` or `End` (the selection follows focus). `"activation"`: a click, `Enter` or `Space`; also emitted for the already selected tab, so an app can move focus into the panel on `Enter`. Not emitted for the initial render or when panels are added or removed. |
 
 ```js
 tabs.addEventListener("wuik-tab-change", (e) => {
@@ -331,7 +334,7 @@ Rows that are `hidden`, or inside a `hidden` part of the list (a closed group, a
 
 | Option | Meaning |
 |---|---|
-| `preferredRow: () => HTMLElement \| null` | The row that holds the tab stop before any has been used (the selected one), when it is visible. |
+| `preferredRow: () => HTMLElement \| null` | The row that holds the tab stop before any has been used (the selected one), when it is visible. A row the app marks with the `selected` attribute takes the tab stop too, as long as the focus is not in the list (with several selected rows, the one holding it keeps it, else the first visible one gets it), so an app that selects from its own code needs nothing more. |
 | `onChoose: (rows: HTMLElement[]) => void` | Turns the keys into a selection, as in the [multi-select listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/examples/listbox-scrollable/): a move or a search chooses the row it lands on; with Shift and an arrow, Home or End, the range from the anchor (the row last clicked, or moved to without Shift) to it; Ctrl+A or Cmd+A every visible row. Without `onChoose` the keys only move the focus and leave Ctrl, Cmd and Alt combinations to the page. Click handling, and Shift+click or Ctrl+click, stay the app's; a Shift+click does not move the anchor. |
 
 ### `<wuik-badge>`
@@ -340,7 +343,7 @@ Rows that are `hidden`, or inside a `hidden` part of the list (a closed group, a
 
 ### `<wuik-tooltip>`
 
-`<wuik-tooltip text="Undo (Ctrl+Z)" [placement="top|bottom|right"]>` wraps one trigger. Shown on hover and keyboard focus, dismissed by Escape, and kept open while hovered. The trigger receives `aria-description`.
+`<wuik-tooltip text="Undo (Ctrl+Z)" [placement="top|bottom|right"]>` wraps one trigger. Shown on hover and keyboard focus, dismissed by Escape, and kept open while hovered. The trigger receives `aria-description`. It stays inside the screen (an 8px gap), measured each time it opens: above goes below when there is no room, below goes above, right goes left, and a tooltip centred on its trigger is shifted sideways back in. Inside a `<wuik-dialog>` the first Escape closes the tooltip and leaves the dialog open.
 
 ### `<wuik-tag>`
 
@@ -363,7 +366,7 @@ A small label for a file name, a state number or any short token; the slotted co
 
 ### `<wuik-toast>` + `<wuik-toast-region>`
 
-`region.show({ message, variant?: "info"|"success"|"warning"|"error", duration? })` returns the toast. Toasts are `role="status"` (errors: `role="alert"`), auto-dismiss after `duration` ms (default 5000; `0` stays; errors stay unless a duration is given), pause on hover and focus, and always have a dismiss button. Event `wuik-dismiss`. Use inline status for outcomes that must persist.
+`region.show({ message, variant?: "info"|"success"|"warning"|"error", duration? })` returns the toast. Toasts are `role="status"` (errors: `role="alert"`), auto-dismiss after `duration` ms (default 5000; `0` stays; errors stay unless a duration is given), pause on hover and focus, and always have a dismiss button, which Escape stands for while the focus is in the toast. `action: { label, onAction }` adds a button after the message (slot `action`; a ghost `<wuik-button>`): `onAction` runs on a click, then the toast goes ("Undo" after a delete). The region and a toast are never wider than the screen minus the margins. Event `wuik-dismiss`. Use inline status for outcomes that must persist.
 
 ### `<wuik-select>`
 
@@ -416,9 +419,17 @@ The tokens follow no system theme by themselves, only `data-theme` on the root e
 
 ### `<wuik-theme-switch>`
 
-`<wuik-theme-switch storage-key="my-app-theme" [compact]>`: a secondary `<wuik-button>` that switches the theme and names the one it switches to ("Switch to light mode", `t("theme.switchToLight", …)`; French in the kit's catalog). `storage-key` is the app's own key and should be the one given to `createThemeController`. `compact` shows one short word ("Light", "Dark") and keeps the full text as the accessible name. Every switch of the page, and the locale, refresh it.
+`<wuik-theme-switch storage-key="my-app-theme" [compact]>`: a secondary `<wuik-button>` that switches the theme and names the one it switches to ("Switch to light mode", `t("theme.switchToLight", …)`; French in the kit's catalog). `storage-key` is the app's own key and should be the one given to `createThemeController`. `compact` shows one short word ("Light", "Dark") and keeps the full text as the accessible name. Every switch of the page, a controller, the locale, and anything else that sets `data-theme` on the root element (an inline script before the first paint, an app's own code, a test) refresh it.
 
 ## Feedback components (`src/components/`)
+
+### `<wuik-progress>`
+
+`<wuik-progress label="Loading files" [value="30"] [max="120"] [value-text="30 of 120 files"]>`: a progress bar (`role="progressbar"`, `aria-valuemin` 0, `aria-valuemax`, `aria-valuenow`). `max` is 100 unless it is a positive number; `value` is clamped into `[0, max]`; without a `value`, or with one that is not a number, the bar is indeterminate (no `aria-valuenow`, a moving segment, slowed under `prefers-reduced-motion: reduce`). `value-text` is read instead of the number. `label` names the bar; without it a development-time warning is logged and no name is made up. It is not a live region: announce a step in the app's own status line.
+
+### `<wuik-empty-state>`
+
+`<wuik-empty-state heading="No frames yet" description="Add a frame to start the animation." [heading-level="3"]>`: what a panel says when it has nothing to show. Slots: `icon` (decorative), default (the description, replacing the attribute; whitespace between children does not count), `actions` (shown once a child is in it). The title is plain text, a heading only with `heading-level` (1 to 6, another value gives 2). Not a live region.
 
 ### `<wuik-spinner>`
 

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-24
+
+### Added
+
+- `<wuik-tabs>` `select(index)` and `selectedIndex` for the app's own code: no focus move, the tab scrolled into view, `wuik-tab-change` with `trigger: "api"`.
+- `<wuik-tabs>` shows an arrow at each end of a horizontal strip that does not fit, next to the fade; the arrows are out of the Tab order and hidden from screen readers.
+- `attachListNavigation`: a row the app marks `selected` takes the tab stop while the focus is not in the list, so no hide-and-show trick is needed.
+- `<wuik-toast>` `action` (slot `action`, and `show({ action: { label, onAction } })`), and Escape dismisses a toast that has the focus.
+- `<wuik-progress>` (determinate or indeterminate, `aria-valuenow` and `aria-valuetext`) and `<wuik-empty-state>` (title, description, icon and actions slots).
+- Every element is in `HTMLElementTagNameMap`: `createElement("wuik-button")` and `querySelector("wuik-tabs")` are typed with the element's class.
+
+### Fixed
+
+- `<wuik-theme-switch>` follows a `data-theme` set by anything but the controller (an inline script, an app's own code, a test); its label could stay on "Switch to dark mode" on a dark page.
+- `<wuik-tooltip>` stays inside the screen: it went off the left, right and top edges of a 390 px page. It goes to the other side of its trigger when there is no room, and is shifted back in near an edge.
+- Escape with a tooltip open in a `<wuik-dialog>` closes the tooltip only; it used to close the dialog too.
+- `<wuik-toast-region>` keeps a margin on both sides on a 390 px screen.
+
 ## [0.26.0] - 2026-12-24
 
 ### Added
@@ -253,7 +271,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Design tokens for color (with a light/dark pair), spacing, and typography, importable from the package's single CSS entrypoint. Dark mode is switched by setting `data-theme="dark"` on the page.
 
-[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.26.0...HEAD
+[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.27.0...HEAD
+[0.27.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.26.0...v0.27.0
 [0.26.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.25.0...v0.26.0
 [0.25.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.23.1...v0.24.0

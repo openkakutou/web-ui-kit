@@ -83,3 +83,13 @@ The tokens are light unless `data-theme="dark"`. Call `createThemeController(key
 ### Differences between the theme copies
 
 Two copies (character-editor, character-viewer-web) start dark and are light only when the system prefers light; stage-editor's starts light unless the system prefers dark. The kit takes the first: the two differ only for a browser that reports no preference. Stored values (`"light"`, `"dark"`) are the same in every app, so a choice already remembered under an app's key is kept when it passes the same key.
+
+## What the next two apps asked for (after kit 0.26)
+
+- lifebar-editor's `mark()` in `src/shell/elements-list.ts` hid and showed the selected row in one task to make the list repaint its tab stop. The kit now moves the tab stop to a row marked `selected` while the focus is outside the list: delete those lines. Tried in a scratch copy of the app with the kit packed: its `src/shell` tests (39) pass, and with the released 0.26.0 and the lines deleted `elements-list.test.ts` fails on "is one stop of the Tab key, on the selected row".
+- A tab chosen from the app's code is `tabs.select(index)` (or `tabs.selectedIndex = index`): the focus stays where it is, and `wuik-tab-change` carries `trigger: "api"`. A handler that moves the focus on `"activation"` is not run for it.
+- `<wuik-theme-switch>` follows any `data-theme` set on the root element, so a capture script or an inline script before the first paint can set it.
+- A tab strip that does not fit shows an arrow at each end: nothing to change in an app.
+- The kit's elements are in `HTMLElementTagNameMap`: `document.createElement("wuik-tabs")` has the element's type, and casts such as `as HTMLElement & { ... }` keep compiling (tried on the seven apps with their hand-written declarations deleted).
+- `<wuik-progress>` and `<wuik-empty-state>` replace, where an app wants them, the "n of N files" text of character-editor's loader (`src/input/character-file-input-view.ts`) and the muted "empty" paragraphs (`animation-editor.ts`, `state-editor.ts`, `command-editor.ts`, stage-editor's `layer-panel.ts` and `bgctrl-editor.ts`, character-viewer-web's `animation-list.ts` and `command-list.ts`, lifebar-editor's `sprite-browser.ts`).
+- The apps' status lines (`save-export.ts` in stage-editor and lifebar-editor, `gif-export.ts` in character-viewer-web, the file-input views) are persistent inline statuses, which is where the kit says they belong: none of them is a toast. The toast fits a transient confirmation with an action ("Frame deleted", Undo).

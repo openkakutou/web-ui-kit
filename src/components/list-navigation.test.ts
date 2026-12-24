@@ -140,6 +140,69 @@ describe("attachListNavigation", () => {
     expect(tabIndexes(list)).toEqual([0, -1, -1]);
   });
 
+  describe("a selection made by the app", () => {
+    const flush = () => Promise.resolve();
+
+    it("puts the tab stop on the row the app marks selected, with no preferredRow", async () => {
+      const list = mountList(["Stand", "Walk", "Jump"]);
+      attachListNavigation(list);
+      rowsOf(list)[2].setAttribute("selected", "");
+      await flush();
+      expect(tabIndexes(list)).toEqual([-1, -1, 0]);
+    });
+
+    it("moves it from a row the user used before, when the focus is not in the list", async () => {
+      const list = mountList(["Stand", "Walk", "Jump"]);
+      attachListNavigation(list);
+      buttonOf(rowsOf(list)[1]).focus();
+      buttonOf(rowsOf(list)[1]).blur();
+      expect(tabIndexes(list)).toEqual([-1, 0, -1]);
+      rowsOf(list)[0].setAttribute("selected", "");
+      await flush();
+      expect(tabIndexes(list)).toEqual([0, -1, -1]);
+    });
+
+    it("leaves it on the row the user is on while the focus is in the list", async () => {
+      const list = mountList(["Stand", "Walk", "Jump"]);
+      attachListNavigation(list);
+      buttonOf(rowsOf(list)[1]).focus();
+      rowsOf(list)[2].setAttribute("selected", "");
+      await flush();
+      expect(tabIndexes(list)).toEqual([-1, 0, -1]);
+    });
+
+    it("keeps the tab stop where it is when several rows are selected and one of them holds it", async () => {
+      const list = mountList(["Stand", "Walk", "Jump"]);
+      attachListNavigation(list);
+      buttonOf(rowsOf(list)[2]).focus();
+      buttonOf(rowsOf(list)[2]).blur();
+      rowsOf(list)[0].setAttribute("selected", "");
+      rowsOf(list)[2].setAttribute("selected", "");
+      await flush();
+      expect(tabIndexes(list)).toEqual([-1, -1, 0]);
+    });
+
+    it("takes the first of the selected rows that are visible when none holds it", async () => {
+      const list = mountList(["Stand", "Walk", "Jump"]);
+      attachListNavigation(list);
+      rowsOf(list)[0].hidden = true;
+      rowsOf(list)[0].setAttribute("selected", "");
+      rowsOf(list)[1].setAttribute("selected", "");
+      rowsOf(list)[2].setAttribute("selected", "");
+      await flush();
+      expect(tabIndexes(list)).toEqual([-1, 0, -1]);
+    });
+
+    it("does nothing when the selection is removed", async () => {
+      const list = mountList(["Stand", "Walk", "Jump"]);
+      rowsOf(list)[2].setAttribute("selected", "");
+      attachListNavigation(list);
+      rowsOf(list)[2].removeAttribute("selected");
+      await flush();
+      expect(tabIndexes(list)).toEqual([0, -1, -1]);
+    });
+  });
+
   it("paints again when a row is added or shown later", async () => {
     const list = mountList(["Stand", "Walk"]);
     attachListNavigation(list);

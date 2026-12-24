@@ -512,4 +512,292 @@ describe("wuik-tabs + wuik-tab-panel", () => {
       expect(css).toMatch(/mask-image:[^;]*var\(--wuik-space-5\)/);
     });
   });
+
+  describe("selecting a tab from the app's code", () => {
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    function events(tabs: HTMLElement) {
+      const seen: { index: number; trigger: string }[] = [];
+      tabs.addEventListener("wuik-tab-change", (event) => {
+        const { index, trigger } = (event as CustomEvent).detail;
+        seen.push({ index, trigger });
+      });
+      return seen;
+    }
+
+    it("shows the panel of select(index) and marks its tab, as a click would", () => {
+      const tabs = mountTabs(THREE_TABS) as HTMLElement & {
+        select(index: number): void;
+      };
+      tabs.select(2);
+      const buttons = tabButtons(tabs);
+      const panels = tabs.querySelectorAll("wuik-tab-panel");
+      expect(buttons.map((b) => b.getAttribute("aria-selected"))).toEqual([
+        "false",
+        "false",
+        "true",
+      ]);
+      expect(buttons.map((b) => b.tabIndex)).toEqual([-1, -1, 0]);
+      expect([...panels].map((p) => (p as HTMLElement).hidden)).toEqual([
+        true,
+        true,
+        false,
+      ]);
+    });
+
+    it("tells the app's change from a user's with trigger api", () => {
+      const tabs = mountTabs(THREE_TABS) as HTMLElement & {
+        select(index: number): void;
+      };
+      const seen = events(tabs);
+      tabs.select(1);
+      tabButtons(tabs)[2].click();
+      expect(seen).toEqual([
+        { index: 1, trigger: "api" },
+        { index: 2, trigger: "activation" },
+      ]);
+    });
+
+    it("has selectedIndex, read after a user's change and written like select", () => {
+      const tabs = mountTabs(THREE_TABS) as HTMLElement & {
+        selectedIndex: number;
+      };
+      expect(tabs.selectedIndex).toBe(0);
+      tabButtons(tabs)[1].click();
+      expect(tabs.selectedIndex).toBe(1);
+      tabs.selectedIndex = 2;
+      expect(tabButtons(tabs)[2].getAttribute("aria-selected")).toBe("true");
+      expect(tabs.selectedIndex).toBe(2);
+    });
+
+    it("leaves the focus where it is: on the tab of the strip, on a control of the panel, or elsewhere", () => {
+      const tabs = mountTabs(
+        '<wuik-tab-panel label="A"><input id="in-a" /></wuik-tab-panel><wuik-tab-panel label="B">B</wuik-tab-panel>',
+      ) as HTMLElement & { select(index: number): void };
+      const outside = document.createElement("button");
+      document.body.appendChild(outside);
+
+      outside.focus();
+      tabs.select(1);
+      expect(document.activeElement).toBe(outside);
+
+      tabs.select(0);
+      tabButtons(tabs)[0].focus();
+      tabs.select(1);
+      expect(tabs.shadowRoot?.activeElement).toBe(tabButtons(tabs)[0]);
+    });
+
+    it("does not report a selection that changes nothing", () => {
+      const tabs = mountTabs(THREE_TABS) as HTMLElement & {
+        select(index: number): void;
+      };
+      const seen = events(tabs);
+      tabs.select(0);
+      expect(seen).toEqual([]);
+    });
+
+    it("ignores an index that is not a tab, with no wrap-around and no event", () => {
+      const tabs = mountTabs(THREE_TABS) as HTMLElement & {
+        select(index: number): void;
+        selectedIndex: number;
+      };
+      const seen = events(tabs);
+      for (const bad of [-1, 3, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+        tabs.select(bad);
+      }
+      expect(tabs.selectedIndex).toBe(0);
+      expect(seen).toEqual([]);
+    });
+
+    it("does nothing without panels, and keeps working once they come", async () => {
+      const tabs = mountTabs("") as HTMLElement & {
+        select(index: number): void;
+        selectedIndex: number;
+      };
+      tabs.select(1);
+      tabs.insertAdjacentHTML("beforeend", THREE_TABS);
+      await flush();
+      expect(tabs.selectedIndex).toBe(0);
+      tabs.select(1);
+      expect(tabs.selectedIndex).toBe(1);
+    });
+
+    it("brings the selected tab into view when the strip scrolls", () => {
+      const tabs = mountTabs(THREE_TABS) as HTMLElement & {
+        select(index: number): void;
+      };
+      const tablist = tabs.shadowRoot?.querySelector(
+        '[role="tablist"]',
+      ) as HTMLElement;
+      const buttons = tabButtons(tabs);
+      Object.defineProperty(tablist, "clientWidth", {
+        value: 100,
+        configurable: true,
+      });
+      Object.defineProperty(tablist, "scrollWidth", {
+        value: 300,
+        configurable: true,
+      });
+      buttons.forEach((button, i) => {
+        Object.defineProperty(button, "offsetLeft", {
+          value: i * 100,
+          configurable: true,
+        });
+        Object.defineProperty(button, "offsetWidth", {
+          value: 100,
+          configurable: true,
+        });
+      });
+      tabs.select(2);
+      expect(tablist.scrollLeft).toBe(200);
+      tabs.select(0);
+      expect(tablist.scrollLeft).toBe(0);
+    });
+  });
+
+  describe("arrows at the ends of a strip that does not fit", () => {
+    function measure(
+      tabs: HTMLElement,
+      {
+        strip,
+        client,
+        scroll,
+        position,
+      }: { strip: number; client: number; scroll: number; position: number },
+    ) {
+      const root = tabs.shadowRoot as ShadowRoot;
+      const tablist = root.querySelector('[role="tablist"]') as HTMLElement;
+      const stripEl = root.querySelector(".strip") as HTMLElement;
+      Object.defineProperty(stripEl, "clientWidth", {
+        value: strip,
+        configurable: true,
+      });
+      for (const [name, value] of [
+        ["clientWidth", client],
+        ["scrollWidth", scroll],
+        ["scrollLeft", position],
+      ] as const) {
+        Object.defineProperty(tablist, name, { value, configurable: true });
+      }
+      tablist.dispatchEvent(new Event("scroll"));
+      return {
+        stripEl,
+        tablist,
+        start: root.querySelector(
+          'button[data-scroll="start"]',
+        ) as HTMLButtonElement,
+        end: root.querySelector(
+          'button[data-scroll="end"]',
+        ) as HTMLButtonElement,
+      };
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("shows no arrow while every tab fits", () => {
+      const tabs = mountTabs(THREE_TABS);
+      const { stripEl } = measure(tabs, {
+        strip: 400,
+        client: 400,
+        scroll: 300,
+        position: 0,
+      });
+      expect(stripEl.classList.contains("has-overflow")).toBe(false);
+    });
+
+    it("shows both arrows when the tabs need more width than the strip has, the one on the side with nothing more disabled", () => {
+      const tabs = mountTabs(THREE_TABS);
+      const first = measure(tabs, {
+        strip: 300,
+        client: 240,
+        scroll: 520,
+        position: 0,
+      });
+      expect(first.stripEl.classList.contains("has-overflow")).toBe(true);
+      expect(first.start.disabled).toBe(true);
+      expect(first.end.disabled).toBe(false);
+      const last = measure(tabs, {
+        strip: 300,
+        client: 240,
+        scroll: 520,
+        position: 280,
+      });
+      expect(last.start.disabled).toBe(false);
+      expect(last.end.disabled).toBe(true);
+    });
+
+    it("decides from the room the strip has without arrows, so that showing them cannot hide them again", () => {
+      const tabs = mountTabs(THREE_TABS);
+      const { stripEl } = measure(tabs, {
+        strip: 300,
+        client: 240,
+        scroll: 290,
+        position: 0,
+      });
+      expect(stripEl.classList.contains("has-overflow")).toBe(false);
+    });
+
+    it("is not a stop of the Tab key and is hidden from screen readers, which have the arrow keys of the tabs", () => {
+      const tabs = mountTabs(THREE_TABS);
+      const { start, end } = measure(tabs, {
+        strip: 300,
+        client: 240,
+        scroll: 520,
+        position: 100,
+      });
+      for (const arrow of [start, end]) {
+        expect(arrow.tabIndex).toBe(-1);
+        expect(arrow.getAttribute("aria-hidden")).toBe("true");
+      }
+    });
+
+    it("scrolls the strip by most of its width on a click, smoothly", () => {
+      const tabs = mountTabs(THREE_TABS);
+      const { tablist, start, end } = measure(tabs, {
+        strip: 300,
+        client: 240,
+        scroll: 520,
+        position: 100,
+      });
+      const scrollBy = vi.fn();
+      tablist.scrollBy = scrollBy;
+      end.click();
+      start.click();
+      expect(scrollBy.mock.calls).toEqual([
+        [{ left: 180, behavior: "smooth" }],
+        [{ left: -180, behavior: "smooth" }],
+      ]);
+    });
+
+    it("scrolls at once, without animation, for a user who asks for reduced motion", () => {
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        matches: query === "(prefers-reduced-motion: reduce)",
+      }));
+      const tabs = mountTabs(THREE_TABS);
+      const { tablist, end } = measure(tabs, {
+        strip: 300,
+        client: 240,
+        scroll: 520,
+        position: 0,
+      });
+      const scrollBy = vi.fn();
+      tablist.scrollBy = scrollBy;
+      end.click();
+      expect(scrollBy).toHaveBeenCalledWith({ left: 180, behavior: "auto" });
+    });
+
+    it("has no arrow on a vertical strip, which keeps only the fade", () => {
+      const tabs = mountTabs(THREE_TABS);
+      tabs.setAttribute("orientation", "vertical");
+      const { stripEl } = measure(tabs, {
+        strip: 300,
+        client: 240,
+        scroll: 520,
+        position: 0,
+      });
+      expect(stripEl.classList.contains("has-overflow")).toBe(false);
+    });
+  });
 });

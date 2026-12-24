@@ -21,8 +21,17 @@
  * (an app may move focus into the panel). An activation of the already
  * selected tab is reported too. Nothing is emitted for the initial render.
  *
- * When the strip holds more tabs than fit, the edge that hides tabs fades out
+ * The app selects a tab with `select(index)` or the `selectedIndex` property
+ * (read it too: it follows the user's choices). That reports the change with
+ * `trigger: "api"` so a handler can tell it from a user's, never moves the
+ * focus, scrolls the tab into view, and ignores an index that is not a tab
+ * (no wrap-around) as well as the tab already selected.
+ *
+ * When the strip holds more tabs than fit, an arrow at each end scrolls it
+ * (hidden from screen readers and out of the Tab order: the arrow keys of the
+ * tabs reach every tab) and the edge that hides tabs fades out
  * (a mask, so it works over any background) until it is scrolled to the end.
+ * The arrows are only for a horizontal strip.
  */
 
 /** What `wuik-tab-change` reports in `event.detail`. */
@@ -32,7 +41,7 @@ export interface TabChangeDetail {
   trigger: ChangeTrigger;
 }
 
-type ChangeTrigger = "navigation" | "activation";
+type ChangeTrigger = "navigation" | "activation" | "api";
 
 let nextPanelId = 0;
 
@@ -66,7 +75,60 @@ TEMPLATE.innerHTML = `
       display: none;
     }
 
+    .strip {
+      display: flex;
+      align-items: stretch;
+    }
+
+    :host([orientation="vertical"]) .strip {
+      display: contents;
+    }
+
+    .scroll {
+      display: none;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: var(--wuik-control-height);
+      padding: 0;
+      border: none;
+      border-bottom: 1px solid var(--wuik-color-border);
+      background: none;
+      color: var(--wuik-color-text);
+      cursor: pointer;
+    }
+
+    .strip.has-overflow .scroll {
+      display: flex;
+    }
+
+    .scroll:disabled {
+      color: var(--wuik-color-text-muted);
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .scroll:not(:disabled):hover {
+      background: var(--wuik-color-surface-raised);
+    }
+
+    .scroll::before {
+      content: "";
+      width: 0.5rem;
+      height: 0.5rem;
+      border-left: 2px solid currentColor;
+      border-bottom: 2px solid currentColor;
+      transform: rotate(45deg);
+    }
+
+    .scroll[data-scroll="end"]::before {
+      transform: rotate(-135deg);
+    }
+
     [role="tablist"] {
+      position: relative;
+      flex: 1;
+      min-width: 0;
       display: flex;
       gap: var(--wuik-space-1);
       overflow-x: auto;
@@ -154,7 +216,11 @@ TEMPLATE.innerHTML = `
       outline-offset: calc(-1 * var(--wuik-focus-ring-width));
     }
   </style>
-  <div role="tablist"></div>
+  <div class="strip">
+    <button type="button" class="scroll" data-scroll="start" tabindex="-1" aria-hidden="true"></button>
+    <div role="tablist"></div>
+    <button type="button" class="scroll" data-scroll="end" tabindex="-1" aria-hidden="true"></button>
+  </div>
   <slot></slot>
 `;
 
@@ -163,7 +229,10 @@ export class WuikTabsElement extends HTMLElement {
     return ["orientation"];
   }
 
+  readonly #strip: HTMLElement;
   readonly #tablist: HTMLElement;
+  readonly #scrollStart: HTMLButtonElement;
+  readonly #scrollEnd: HTMLButtonElement;
   readonly #slot: HTMLSlotElement;
   #panels: WuikTabPanelElement[] = [];
   #tabButtons: HTMLButtonElement[] = [];
@@ -174,7 +243,16 @@ export class WuikTabsElement extends HTMLElement {
     super();
     const shadow = this.attachShadow({ mode: "open" });
     shadow.appendChild(TEMPLATE.content.cloneNode(true));
+    this.#strip = shadow.querySelector(".strip") as HTMLElement;
     this.#tablist = shadow.querySelector('[role="tablist"]') as HTMLElement;
+    this.#scrollStart = shadow.querySelector(
+      'button[data-scroll="start"]',
+    ) as HTMLButtonElement;
+    this.#scrollEnd = shadow.querySelector(
+      'button[data-scroll="end"]',
+    ) as HTMLButtonElement;
+    this.#scrollStart.addEventListener("click", () => this.#scrollStrip(-1));
+    this.#scrollEnd.addEventListener("click", () => this.#scrollStrip(1));
     this.#slot = shadow.querySelector("slot") as HTMLSlotElement;
     this.#slot.addEventListener("slotchange", this.#handleSlotChange);
     this.#tablist.addEventListener("keydown", this.#handleKeydown);
@@ -271,12 +349,74 @@ export class WuikTabsElement extends HTMLElement {
     const position = vertical
       ? this.#tablist.scrollTop
       : this.#tablist.scrollLeft;
-    this.#tablist.classList.toggle("can-scroll-start", position > 1);
-    this.#tablist.classList.toggle(
-      "can-scroll-end",
-      position + visible < total - 1,
+    const canScrollStart = position > 1;
+    const canScrollEnd = position + visible < total - 1;
+    this.#tablist.classList.toggle("can-scroll-start", canScrollStart);
+    this.#tablist.classList.toggle("can-scroll-end", canScrollEnd);
+    // Decided from the room the strip has with no arrow in it, so that
+    // showing the arrows (which take room) can never hide them again.
+    this.#strip.classList.toggle(
+      "has-overflow",
+      !vertical && total > this.#strip.clientWidth,
     );
+    this.#scrollStart.disabled = !canScrollStart;
+    this.#scrollEnd.disabled = !canScrollEnd;
   };
+
+  /** Scrolls the strip by most of its width, at once for a user who asks for reduced motion. */
+  #scrollStrip(direction: -1 | 1): void {
+    const reduced = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    let behavior: ScrollBehavior = "smooth";
+    if (reduced) {
+      behavior = "auto";
+    }
+    const left = direction * this.#tablist.clientWidth * 0.75;
+    if (typeof this.#tablist.scrollBy === "function") {
+      this.#tablist.scrollBy({ left, behavior });
+    } else {
+      this.#tablist.scrollLeft += left;
+    }
+  }
+
+  /** Scrolls the strip, if it has to, so that the tab is fully in it. */
+  #revealTab(index: number): void {
+    const button = this.#tabButtons[index];
+    if (this.#isVertical() || button === undefined) {
+      return;
+    }
+    const left = button.offsetLeft;
+    const right = left + button.offsetWidth;
+    const tablist = this.#tablist;
+    if (left < tablist.scrollLeft) {
+      tablist.scrollLeft = left;
+    } else if (right > tablist.scrollLeft + tablist.clientWidth) {
+      tablist.scrollLeft = right - tablist.clientWidth;
+    }
+  }
+
+  get selectedIndex(): number {
+    return this.#selectedIndex;
+  }
+
+  set selectedIndex(index: number) {
+    this.select(index);
+  }
+
+  /**
+   * Selects a tab from the app's code: no focus move, `wuik-tab-change` with
+   * `trigger: "api"`. An index that is not a tab, or the selected one, does
+   * nothing.
+   */
+  select(index: number): void {
+    const valid =
+      Number.isInteger(index) && index >= 0 && index < this.#panels.length;
+    if (!valid || index === this.#selectedIndex) {
+      return;
+    }
+    this.#commit(index, "api");
+  }
 
   readonly #handleKeydown = (event: Event): void => {
     const keyboardEvent = event as KeyboardEvent;
@@ -339,16 +479,23 @@ export class WuikTabsElement extends HTMLElement {
     if (length === 0) {
       return;
     }
-    const previousIndex = this.#selectedIndex;
     const newIndex = ((rawIndex % length) + length) % length;
+    this.#commit(newIndex, trigger);
+  }
+
+  #commit(newIndex: number, trigger: ChangeTrigger): void {
+    const previousIndex = this.#selectedIndex;
     const activeElement =
       this.shadowRoot?.activeElement ?? document.activeElement;
-    const shouldFollowFocus =
+    const focusWasOnSelection =
       activeElement === this.#tabButtons[previousIndex] ||
       (this.#panels[previousIndex]?.contains(activeElement) ?? false);
+    // The app's own change never takes the focus from where the user has it.
+    const shouldFollowFocus = focusWasOnSelection && trigger !== "api";
 
     this.#selectedIndex = newIndex;
     this.#render();
+    this.#revealTab(newIndex);
 
     if (shouldFollowFocus) {
       this.#tabButtons[newIndex]?.focus();

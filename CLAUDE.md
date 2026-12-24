@@ -26,25 +26,32 @@ Every feature and fix touching MUGEN/Ikemen GO formats or behavior must be compa
 
 ## Architecture
 
-Design tokens and the publish pipeline have landed; Web Components (layout shell, form/input widgets) and canvas/viewport controls (2D and, per roadmap decision `014`, 3D) are still planned.
+Shipped: design tokens, the publish pipeline, the Web Components, the 2D and 3D viewport controls, the undo/redo history, the keyboard shortcuts, the localization layer, the theme controller and switch, and the type declarations. See `.vibe/index.md` for the details of each module.
 
 ```
 web-ui-kit/
 ├── src/
 │   ├── index.ts             # package entrypoint (public API surface)
+│   ├── tag-names.ts         # the elements in HTMLElementTagNameMap (types only)
 │   ├── version.ts           # package version constant
-│   ├── tokens/               # design tokens: colors (light/dark), spacing, typography (CSS custom properties)
-│   └── publish/              # pack-content/metadata guards gating the tag-triggered npm publish pipeline
-├── smoke/                    # fixture app the release pipeline builds against before publishing for real
+│   ├── tokens/              # design tokens: colors (light/dark), spacing, typography, sizing (CSS custom properties)
+│   ├── components/          # Web Components (layout shell, form/input widgets, dialog, feedback, list navigation helper)
+│   ├── canvas/              # <wuik-viewport>: zoom/pan/reset-to-fit for 2D previews
+│   ├── canvas3d/            # <wuik-viewport-3d>: orbit/pan/zoom camera for 3D previews
+│   ├── history/             # CommandStack: undo/redo
+│   ├── shortcuts/           # ShortcutManager and <wuik-shortcuts-panel>
+│   ├── i18n/                # initI18n, t, <wuik-locale-switcher>, the kit's own catalogs
+│   ├── theme/               # createThemeController and <wuik-theme-switch>
+│   ├── testing/             # visual-regression Playwright preset (own package export)
+│   └── publish/             # pack-content/metadata guards gating the tag-triggered npm publish pipeline
+├── dev-preview/             # the page the visual suite photographs (served by Vite, not shipped)
+├── tests/visual/            # Playwright specs and their baselines
+├── smoke/                   # fixture app the release pipeline builds against before publishing for real
 ├── vite.config.ts           # Vite (library mode) + Vitest config
-├── tsconfig.json
-└── biome.json                # lint/format config
+├── tsconfig.json            # type check of the sources and tests
+├── tsconfig.build.json      # emits the .d.ts files into dist/types/src
+└── biome.json               # lint/format config
 ```
-
-Planned, as features land (not yet present):
-- `src/components/` — Web Components: layout shell (app frame, panels, tabs, toolbar), form/input widgets (file drop-zone, sliders, color/palette picker, buttons)
-- `src/canvas/` — reusable canvas/viewport controls (zoom/pan) for sprite/stage/animation previews — backlog item `004`
-- `src/canvas3d/` (or similar) — reusable 3D viewport controls (orbit/pan/zoom camera) for Ikemen GO 3D model-based stage previews, shared by `stage-viewer-web`/`stage-editor` — backlog item `007`, roadmap decision `014`
 
 <!-- The import below loads the compact codebase map into every session. It is maintained by /vibe:sync; details (modules/, models.md, glossary.md) stay on-demand. -->
 @.vibe/index.md

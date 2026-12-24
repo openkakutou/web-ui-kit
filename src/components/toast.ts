@@ -7,11 +7,15 @@
  * `role="alert"` for errors. Auto-dismiss (`duration` ms, default 5000, `0`
  * = stay) pauses while the pointer or focus is inside it, and errors never
  * auto-dismiss unless a duration is set explicitly. It always carries a
- * dismiss button. The region stacks toasts at the bottom right and offers
- * `show()`.
+ * dismiss button, and Escape dismisses it while the focus is in it. The
+ * region stacks toasts at the bottom right, never wider than the screen minus
+ * its margins, and offers `show()`. A toast may have an `action` (a button
+ * after the message, slot `action`): `show({ action: { label, onAction } })`
+ * runs `onAction` on a click and then dismisses the toast.
  */
 
 import { onLocaleChange, t } from "../i18n/i18n.ts";
+import "./button.ts";
 
 const VARIANTS = new Set(["info", "success", "warning", "error"]);
 const DEFAULT_DURATION_MS = 5000;
@@ -36,7 +40,7 @@ TOAST_TEMPLATE.innerHTML = `
       align-items: flex-start;
       gap: var(--wuik-space-3);
       min-width: 16rem;
-      max-width: 24rem;
+      max-width: min(24rem, 100%);
       padding: var(--wuik-space-3) var(--wuik-space-4);
       background: var(--wuik-color-surface-raised);
       border: var(--wuik-border-width) solid var(--wuik-color-border-control);
@@ -59,6 +63,10 @@ TOAST_TEMPLATE.innerHTML = `
     .message {
       flex: 1;
       min-width: 0;
+    }
+
+    .action {
+      flex: none;
     }
 
     button {
@@ -87,6 +95,7 @@ TOAST_TEMPLATE.innerHTML = `
   <div class="toast">
     <span class="mark" aria-hidden="true"></span>
     <div class="message"><slot></slot></div>
+    <div class="action"><slot name="action"></slot></div>
     <button type="button">×</button>
   </div>
 `;
@@ -117,6 +126,11 @@ export class WuikToastElement extends HTMLElement {
     this.#mark = shadow.querySelector(".mark") as HTMLElement;
     this.#dismiss = shadow.querySelector("button") as HTMLButtonElement;
     this.#dismiss.addEventListener("click", () => this.dismiss());
+    this.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        this.dismiss();
+      }
+    });
     for (const type of ["pointerenter", "focusin"]) {
       this.addEventListener(type, () => this.#clearTimer());
     }
@@ -200,6 +214,8 @@ export interface ToastOptions {
   variant?: "info" | "success" | "warning" | "error";
   /** Milliseconds before auto-dismiss; `0` keeps the toast until dismissed. */
   duration?: number;
+  /** A button after the message ("Undo"): `onAction` runs on a click, then the toast goes. */
+  action?: { label: string; onAction: () => void };
 }
 
 const REGION_TEMPLATE = document.createElement("template");
@@ -210,6 +226,7 @@ REGION_TEMPLATE.innerHTML = `
       right: var(--wuik-space-4);
       bottom: calc(var(--wuik-space-4) + env(safe-area-inset-bottom, 0px));
       z-index: 2000;
+      max-width: calc(100vw - 2 * var(--wuik-space-4));
       display: flex;
       flex-direction: column;
       gap: var(--wuik-space-2);
@@ -223,6 +240,21 @@ REGION_TEMPLATE.innerHTML = `
   </style>
   <slot></slot>
 `;
+
+function createActionButton(
+  toast: WuikToastElement,
+  action: { label: string; onAction: () => void },
+): HTMLElement {
+  const button = document.createElement("wuik-button");
+  button.slot = "action";
+  button.setAttribute("variant", "ghost");
+  button.textContent = action.label;
+  button.addEventListener("click", () => {
+    action.onAction();
+    toast.dismiss();
+  });
+  return button;
+}
 
 export class WuikToastRegionElement extends HTMLElement {
   constructor() {
@@ -239,6 +271,9 @@ export class WuikToastRegionElement extends HTMLElement {
     }
     if (options.duration !== undefined) {
       toast.setAttribute("duration", String(options.duration));
+    }
+    if (options.action) {
+      toast.appendChild(createActionButton(toast, options.action));
     }
     this.appendChild(toast);
     return toast;

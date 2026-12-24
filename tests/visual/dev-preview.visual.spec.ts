@@ -45,6 +45,8 @@ const THEMED_SECTIONS = [
   "section-compact-inputs",
   "section-list-navigation",
   "section-compact-error",
+  "section-progress-empty",
+  "section-toast-action",
 ];
 
 test.beforeEach(async ({ page }) => {

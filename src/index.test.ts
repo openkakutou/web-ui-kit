@@ -15,6 +15,8 @@ describe("package entrypoint (src/index.ts)", () => {
       "wuik-button",
       "wuik-viewport",
       "wuik-theme-switch",
+      "wuik-progress",
+      "wuik-empty-state",
     ];
     for (const tag of tags) {
       expect(

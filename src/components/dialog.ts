@@ -319,11 +319,22 @@ export class WuikDialogElement extends HTMLElement {
     return focusableElementsOf(marked)[0] ?? null;
   }
 
+  #hasOpenTooltip(): boolean {
+    const tooltips = this.querySelectorAll<HTMLElement & { open?: boolean }>(
+      "wuik-tooltip",
+    );
+    return [...tooltips].some((tooltip) => tooltip.open === true);
+  }
+
   readonly #handleKeydown = (event: KeyboardEvent): void => {
     if (!this.#isOpen) {
       return;
     }
     if (event.key === "Escape") {
+      if (this.#hasOpenTooltip()) {
+        // The tooltip closes itself on this Escape (WCAG 1.4.13): the dialog stays.
+        return;
+      }
       event.preventDefault();
       this.#closeInternal("escape");
       return;
