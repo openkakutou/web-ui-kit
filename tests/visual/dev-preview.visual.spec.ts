@@ -47,6 +47,7 @@ const THEMED_SECTIONS = [
   "section-list-navigation",
   "section-compact-error",
   "section-code-field",
+  "section-code-marked",
   "section-field-pair",
   "section-visible-labels",
   "section-progress-empty",
@@ -94,6 +95,20 @@ test("a list row group header is a heading with the focus ring on its button", a
     "section-list-navigation-focus.png",
   );
 });
+
+for (const theme of ["light", "dark"]) {
+  test(`a marked line in a field that has the focus matches its ${theme} baseline screenshot`, async ({
+    page,
+  }) => {
+    await page.evaluate((name) => {
+      document.documentElement.setAttribute("data-theme", name);
+    }, theme);
+    await page.locator("#code-marked").evaluate((field) => field.focus());
+    await expect(page.locator("#section-code-marked")).toHaveScreenshot(
+      `section-code-marked-focus-${theme}.png`,
+    );
+  });
+}
 
 /** The section and 90 px under it, where a tooltip or a bubble is drawn. */
 async function sectionWithRoomBelow(page: Page, id: string) {

@@ -346,12 +346,13 @@ Rows that are `hidden`, or inside a `hidden` part of the list (a closed group, a
 
 ### `<wuik-code-field>`
 
-`<wuik-code-field label="Script" [value] [readonly] [first-line]>`: a text field for code, drawn after character-editor's `code-editor.ts`. Line numbers; a coloured layer under a transparent `<textarea>` (the caret, the selection, the keyboard and the screen reader are the browser's own, the layer and the numbers are `aria-hidden`); the line a problem names marked.
+`<wuik-code-field label="Script" [value] [readonly] [first-line] [marked-line]>`: a text field for code, drawn after character-editor's `code-editor.ts`. Line numbers; a coloured layer under a transparent `<textarea>` (the caret, the selection, the keyboard and the screen reader are the browser's own, the layer and the numbers are `aria-hidden`); the line a problem names marked.
 
 | Member | Meaning |
 |---|---|
 | `label` | The textarea's name (a warning, and no made-up name, without it). |
 | `value` (attribute and property), `readonly` | The text; read-only says so under the field, and a read-only field opens at its start (caret and scroll on the first line when the text is set). |
+| `marked-line` | A line of the text to point at, in the gutter's numbers (`first-line`, 1 by default): its number is drawn bold on a tinted cell and two thin lines and a faint tint (under 5 %, so every syntax colour keeps 4.5:1 on it) are drawn around its text. Not an error: no alert, no `aria-invalid` (that is `setProblem`). A read-only field opens on it, three lines below the top, with the caret at its start. Not a whole number from 1, or outside the text: nothing is marked. |
 | `first-line` | The number of the first line of the text, for a block of a longer file: the gutter and `setProblem` count from it (a whole number from 1; anything else is 1). |
 | `highlight` (property) | `(text) => { text: string; type?: "comment" \| "string" \| "number" \| "keyword" \| "function" }[]`: the app's colouring. The kit colours the types with `--wuik-syntax-*` (both themes, each ≥ 4.5:1 on the surface; comments are also italic and keywords bold); another type is plain. The tokens must add up to the text exactly, else (or when it throws) the field draws plain: the layer cannot drift from the caret. |
 | `setProblem({ line, message } \| null)` | Marks the line (in the gutter's numbers: from `first-line`, 1 by default; `null` for none; outside the text marks none), says "Line 3: message" under the field as `role="alert"`, sets `aria-invalid` and `aria-describedby`. |

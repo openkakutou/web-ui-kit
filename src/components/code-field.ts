@@ -22,6 +22,10 @@
  * its own history calls `preventDefault()` on the event and the browser's
  * undo does not run, an app that does not listen keeps it.
  *
+ * `marked-line="252"` marks a line of the text (in `first-line`'s numbers) in the
+ * gutter and with a band behind it, and a read-only field opens on it: not an
+ * error, so no alert; `setProblem` is for that.
+ *
  * `first-line="251"` says the text is a block of a longer file: the gutter and
  * `setProblem` count from that number (a whole number from 1; else 1). A
  * read-only field opens at its start, caret and scroll on the first line.
@@ -52,6 +56,9 @@ const TOKEN_TYPES = new Set([
   "keyword",
   "function",
 ]);
+
+/** The lines kept above a marked line when a read-only field opens on it. */
+const MARK_LINES_ABOVE = 3;
 
 let nextInstanceId = 0;
 
@@ -114,6 +121,26 @@ TEMPLATE.innerHTML = `
       content: "";
       display: block;
       height: 1.5rem;
+    }
+
+    .gutter .is-marked {
+      background: color-mix(in srgb, var(--wuik-color-text) 14%, transparent);
+      color: var(--wuik-color-text);
+      font-weight: var(--wuik-font-weight-bold);
+    }
+
+    .mark {
+      position: absolute;
+      left: 0;
+      min-width: 100%;
+      width: max-content;
+      height: 1.5em;
+      box-sizing: border-box;
+      /* Neutral, not the focus amber or the error red; the fill stays under 5 % so that every syntax colour keeps 4.5:1 on it (light theme: the function green is 4.98:1 on the surface), the two lines carry the mark. */
+      background: color-mix(in srgb, var(--wuik-color-text) 4%, transparent);
+      border-block: 1px solid
+        color-mix(in srgb, var(--wuik-color-text) 40%, transparent);
+      pointer-events: none;
     }
 
     .gutter .is-problem {
@@ -218,7 +245,7 @@ function lineCount(text: string): number {
 
 export class WuikCodeFieldElement extends HTMLElement {
   static get observedAttributes(): string[] {
-    return ["label", "value", "readonly", "first-line"];
+    return ["label", "value", "readonly", "first-line", "marked-line"];
   }
 
   readonly #gutter: HTMLElement;
@@ -269,7 +296,7 @@ export class WuikCodeFieldElement extends HTMLElement {
       this.#textarea.value = this.getAttribute("value") ?? "";
       this.#openReadOnlyAtStart();
     }
-    if (name === "readonly") {
+    if (name === "readonly" || name === "marked-line") {
       this.#openReadOnlyAtStart();
     }
     this.#render();
@@ -294,9 +321,35 @@ export class WuikCodeFieldElement extends HTMLElement {
     if (!this.hasAttribute("readonly")) {
       return;
     }
-    this.#textarea.setSelectionRange(0, 0);
-    this.#textarea.scrollTop = 0;
+    const row = this.#markedRow();
+    if (row === null) {
+      this.#textarea.setSelectionRange(0, 0);
+      this.#textarea.scrollTop = 0;
+      this.#textarea.scrollLeft = 0;
+      return;
+    }
+    const lines = this.#textarea.value.split("\n");
+    const start = lines.slice(0, row).join("\n").length + (row > 0 ? 1 : 0);
+    this.#textarea.setSelectionRange(start, start);
+    const lineHeight = Number.parseFloat(
+      getComputedStyle(this.#textarea).lineHeight,
+    );
+    const height = Number.isFinite(lineHeight) ? lineHeight : 0;
+    this.#textarea.scrollTop = Math.max(0, (row - MARK_LINES_ABOVE) * height);
     this.#textarea.scrollLeft = 0;
+  }
+
+  /** The index, from 0, of the marked line in the text, or `null` when none is marked or it is outside the text. */
+  #markedRow(): number | null {
+    const text = this.getAttribute("marked-line") ?? "";
+    if (!/^[1-9][0-9]*$/.test(text)) {
+      return null;
+    }
+    const row = Number(text) - this.#firstLine();
+    if (row < 0 || row >= lineCount(this.#textarea.value)) {
+      return null;
+    }
+    return row;
   }
 
   /** The number of the first line: `first-line` when it is a whole number from 1, else 1. */
@@ -363,12 +416,16 @@ export class WuikCodeFieldElement extends HTMLElement {
   #paintGutter(): void {
     const count = lineCount(this.#textarea.value);
     const first = this.#firstLine();
+    const marked = this.#markedRow();
     this.#gutter.replaceChildren();
     for (let line = first; line < first + count; line += 1) {
       const cell = document.createElement("div");
       cell.textContent = String(line);
       if (this.#problem?.line === line) {
         cell.classList.add("is-problem");
+      }
+      if (marked === line - first) {
+        cell.classList.add("is-marked");
       }
       this.#gutter.append(cell);
     }
@@ -406,6 +463,14 @@ export class WuikCodeFieldElement extends HTMLElement {
     }
     // A last empty line has height only when something follows it.
     this.#layer.append(document.createTextNode("\n"));
+    const row = this.#markedRow();
+    if (row !== null) {
+      const mark = document.createElement("div");
+      mark.className = "mark";
+      mark.setAttribute("aria-hidden", "true");
+      mark.style.top = `calc(var(--wuik-space-2) + ${row} * 1.5em)`;
+      this.#layer.append(mark);
+    }
   }
 
   #paintProblem(): void {

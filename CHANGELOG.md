@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.4] - 2026-12-24
+
+### Added
+
+- `<wuik-code-field marked-line>`: points at a line of the text, in the gutter's numbers (`first-line`): its number on a grey cell, two thin lines and a faint tint behind its text (neutral: not the focus amber, not the error red; every syntax colour keeps 4.5:1 on it), no alert (that is `setProblem`). A read-only field opens on it, three lines below the top, with the caret at its start.
+
 ## [0.29.3] - 2026-12-24
 
 ### Changed
@@ -345,7 +351,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Design tokens for color (with a light/dark pair), spacing, and typography, importable from the package's single CSS entrypoint. Dark mode is switched by setting `data-theme="dark"` on the page.
 
-[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.3...HEAD
+[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.4...HEAD
+[0.29.4]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.3...v0.29.4
 [0.29.3]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.2...v0.29.3
 [0.29.2]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.1...v0.29.2
 [0.29.1]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.0...v0.29.1

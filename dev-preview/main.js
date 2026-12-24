@@ -739,3 +739,31 @@ document.querySelector("#code-demo").highlight = (text) => {
 document
   .querySelector("#code-demo")
   .setProblem({ line: 3, message: "Expected a number." });
+
+// A marked line (kit 0.29.4), last on the page so that the sections above keep their place.
+app.insertAdjacentHTML(
+  "beforeend",
+  `
+  <h2>Code field, a marked line</h2>
+  <div id="section-code-marked" style="max-width: 520px;">
+    <wuik-code-field id="code-marked" label="State source" readonly first-line="9621" marked-line="9628" style="--wuik-code-field-height: 11rem;" value="\n[Statedef 192]\ntype = S\nctrl = 0\nanim = 191\nvelset = 0,0\n\n[State 191, 1] ;Freeze animation until PreIntro is over\ntype = ChangeAnim\ntrigger1 = RoundState = 0\nvalue = 191\n\n[State 191, 2]\ntype = ChangeState\ntrigger1 = time = 30\nvalue = 3109"></wuik-code-field>
+  </div>
+`,
+);
+
+document.querySelector("#code-marked").highlight = (text) => {
+  const tokens = [];
+  const pattern =
+    /(;[^\n]*)|(\[[^\]\n]*\])|(\b\d+\b)|(^[A-Za-z0-9.]+(?= *=))/gm;
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    if (match.index > last)
+      tokens.push({ text: text.slice(last, match.index) });
+    const types = ["comment", "keyword", "number", "function"];
+    const type = types[[1, 2, 3, 4].findIndex((i) => match[i] !== undefined)];
+    tokens.push({ text: match[0], type });
+    last = match.index + match[0].length;
+  }
+  if (last < text.length) tokens.push({ text: text.slice(last) });
+  return tokens;
+};

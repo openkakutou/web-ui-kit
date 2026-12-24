@@ -190,6 +190,91 @@ describe("wuik-code-field", () => {
     });
   });
 
+  describe("marked-line: the line the field was opened for", () => {
+    const band = (field: Element) => part(field, ".mark");
+
+    it("marks the line in the gutter and draws a band behind it, in the file's numbering when first-line is given", () => {
+      const field = mountField({
+        label: "S",
+        value: "a\nb\nc",
+        "first-line": "251",
+        "marked-line": "252",
+      });
+      expect(
+        gutterCells(field).map((c) => c.classList.contains("is-marked")),
+      ).toEqual([false, true, false]);
+      expect(band(field)).not.toBeNull();
+      expect(band(field).style.top).toContain("* 1.5em");
+      expect(band(field).getAttribute("aria-hidden")).toBe("true");
+    });
+
+    it("is not an error: no alert, no aria-invalid", () => {
+      const field = mountField({
+        label: "S",
+        value: "a\nb",
+        "marked-line": "2",
+      });
+      expect(part(field, ".problem").hidden).toBe(true);
+      expect(textarea(field).hasAttribute("aria-invalid")).toBe(false);
+    });
+
+    it("marks nothing for a number outside the text, or that is not a whole number from 1, and follows a change of the attribute", () => {
+      for (const bad of ["0", "-1", "x", "9", ""]) {
+        const field = mountField({
+          label: "S",
+          value: "a\nb",
+          "marked-line": bad,
+        });
+        expect(band(field)).toBeNull();
+        expect(
+          gutterCells(field).some((c) => c.classList.contains("is-marked")),
+        ).toBe(false);
+        field.remove();
+      }
+      const field = mountField({
+        label: "S",
+        value: "a\nb\nc",
+        "marked-line": "1",
+      });
+      field.setAttribute("marked-line", "3");
+      expect(
+        gutterCells(field).map((c) => c.classList.contains("is-marked")),
+      ).toEqual([false, false, true]);
+      field.removeAttribute("marked-line");
+      expect(band(field)).toBeNull();
+    });
+
+    it("opens a read only field on the marked line, three lines below the top, and puts the caret at its start", () => {
+      vi.spyOn(window, "getComputedStyle").mockReturnValue({
+        lineHeight: "20px",
+      } as CSSStyleDeclaration);
+      const lines = Array.from({ length: 30 }, (_, i) => `line ${i + 1}`);
+      const field = mountField({
+        label: "S",
+        readonly: "",
+        value: lines.join("\n"),
+        "marked-line": "20",
+      });
+      expect(textarea(field).scrollTop).toBe(16 * 20);
+      expect(textarea(field).selectionStart).toBe(
+        lines.slice(0, 19).join("\n").length + 1,
+      );
+    });
+
+    it("leaves a field written in where it is", () => {
+      vi.spyOn(window, "getComputedStyle").mockReturnValue({
+        lineHeight: "20px",
+      } as CSSStyleDeclaration);
+      const lines = Array.from({ length: 30 }, (_, i) => `line ${i + 1}`);
+      const field = mountField({
+        label: "S",
+        value: lines.join("\n"),
+        "marked-line": "20",
+      });
+      expect(textarea(field).scrollTop).toBe(0);
+    });
+  });
+
   describe("a read only field opens at its start", () => {
     it("puts the caret and the scroll at the first line when the text is given, and not for a field that is written in", () => {
       const readonly = mountField({ label: "S", readonly: "" });
