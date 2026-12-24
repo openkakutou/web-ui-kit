@@ -47,7 +47,6 @@ const THEMED_SECTIONS = [
   "section-list-navigation",
   "section-compact-error",
   "section-code-field",
-  "section-code-marked",
   "section-field-pair",
   "section-visible-labels",
   "section-progress-empty",
@@ -97,12 +96,21 @@ test("a list row group header is a heading with the focus ring on its button", a
 });
 
 for (const theme of ["light", "dark"]) {
-  test(`a marked line in a field that has the focus matches its ${theme} baseline screenshot`, async ({
+  test(`a marked line, with and without the focus, matches its ${theme} baseline screenshot`, async ({
     page,
   }) => {
     await page.evaluate((name) => {
       document.documentElement.setAttribute("data-theme", name);
     }, theme);
+    // On whole pixels: the sections above end between two, and the text scrolled inside the field is then drawn on
+    // one or the other from one run to the next.
+    await page.addStyleTag({
+      content:
+        "#section-code-marked { position: absolute; top: 0; left: 0; width: 640px; z-index: 1; background: var(--wuik-color-bg); }",
+    });
+    await expect(page.locator("#section-code-marked")).toHaveScreenshot(
+      `section-code-marked-${theme}.png`,
+    );
     await page.locator("#code-marked").evaluate((field) => field.focus());
     await expect(page.locator("#section-code-marked")).toHaveScreenshot(
       `section-code-marked-focus-${theme}.png`,

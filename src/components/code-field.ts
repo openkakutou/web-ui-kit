@@ -335,7 +335,10 @@ export class WuikCodeFieldElement extends HTMLElement {
       getComputedStyle(this.#textarea).lineHeight,
     );
     const height = Number.isFinite(lineHeight) ? lineHeight : 0;
-    this.#textarea.scrollTop = Math.max(0, (row - MARK_LINES_ABOVE) * height);
+    // Whole pixels: a line height is not one, and text left between two pixels is drawn on either.
+    this.#textarea.scrollTop = Math.round(
+      Math.max(0, (row - MARK_LINES_ABOVE) * height),
+    );
     this.#textarea.scrollLeft = 0;
   }
 
