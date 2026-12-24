@@ -247,7 +247,8 @@ export function panBy(
  * it defaults to a real `<canvas>`, which under this project's `jsdom`
  * test environment always yields `null` (jsdom implements no WebGL
  * context), so the default path itself already exercises the
- * "unsupported" branch for real — see `docs/testing.md`.
+ * "unsupported" branch for real — see `docs/testing.md`. The context the
+ * probe obtained is released before returning.
  */
 export function detectWebglSupport(
   createCanvas: () => { getContext(type: string): unknown } = () =>
@@ -255,8 +256,30 @@ export function detectWebglSupport(
 ): boolean {
   try {
     const canvas = createCanvas();
-    return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+    const context = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+    if (!context) {
+      return false;
+    }
+    releaseContext(context);
+    return true;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Gives the probe's context back: a browser allows about 16 live WebGL
+ * contexts per page and drops the oldest beyond that, so one left behind at
+ * each mount would end up costing a real viewport its own. A context with no
+ * `WEBGL_lose_context` extension is left to the garbage collector.
+ */
+function releaseContext(context: unknown): void {
+  const gl = context as {
+    getExtension?: (name: string) => { loseContext?: () => void } | null;
+  };
+  try {
+    gl.getExtension?.("WEBGL_lose_context")?.loseContext?.();
+  } catch {
+    // The probe has its answer already: a context that cannot be released changes nothing.
   }
 }

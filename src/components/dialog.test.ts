@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "./button.ts";
 import "./dialog.ts";
 
 /**
@@ -311,6 +312,76 @@ describe("wuik-dialog", () => {
     it("pins the close button to the header row, not above it", () => {
       const css = hostStyleText(mountDialog(WITH_HEADING_AND_FIELD));
       expect(rule(css, ".close {")).toContain("top: var(--wuik-space-4)");
+    });
+  });
+
+  describe("autofocus", () => {
+    const CONFIRM = `
+      <span slot="heading">Leave this character?</span>
+      <p>Your changes have not been exported.</p>
+      <button id="confirm" type="button">Leave</button>
+      <button id="cancel" type="button" autofocus>Stay</button>`;
+
+    it("opens with the focus on the descendant that has autofocus, not on the first focusable one", () => {
+      const dialog = mountDialog(CONFIRM) as HTMLElement & {
+        showModal(): void;
+      };
+      dialog.showModal();
+      expect(document.activeElement).toBe(dialog.querySelector("#cancel"));
+    });
+
+    it("focuses the button inside a custom element that has autofocus", () => {
+      const dialog = mountDialog(`
+        <span slot="heading">Leave?</span>
+        <wuik-button id="leave">Leave</wuik-button>
+        <wuik-button id="stay" autofocus>Stay</wuik-button>`) as HTMLElement & {
+        showModal(): void;
+      };
+      dialog.showModal();
+      const stay = dialog.querySelector("#stay") as HTMLElement;
+      expect(document.activeElement).toBe(stay);
+      expect(stay.shadowRoot?.activeElement).toBe(
+        stay.shadowRoot?.querySelector("button"),
+      );
+    });
+
+    it("falls back to the first focusable element when the autofocus one is disabled or hidden", () => {
+      const dialog = mountDialog(`
+        <span slot="heading">Leave?</span>
+        <button id="first" type="button">Leave</button>
+        <button id="stay" type="button" autofocus disabled>Stay</button>`) as HTMLElement & {
+        showModal(): void;
+      };
+      dialog.showModal();
+      expect(document.activeElement).toBe(dialog.querySelector("#first"));
+
+      dialog.removeAttribute("open");
+      (dialog.querySelector("#stay") as HTMLButtonElement).disabled = false;
+      (dialog.querySelector("#stay") as HTMLElement).hidden = true;
+      dialog.showModal();
+      expect(document.activeElement).toBe(dialog.querySelector("#first"));
+    });
+
+    it("falls back to the first focusable element when the autofocus custom element holds a disabled button", () => {
+      const dialog = mountDialog(`
+        <span slot="heading">Leave?</span>
+        <button id="first" type="button">Leave</button>
+        <wuik-button id="stay" autofocus disabled>Stay</wuik-button>`) as HTMLElement & {
+        showModal(): void;
+      };
+      dialog.showModal();
+      expect(document.activeElement).toBe(dialog.querySelector("#first"));
+    });
+
+    it("focuses it again each time the dialog opens", () => {
+      const dialog = mountDialog(CONFIRM) as HTMLElement & {
+        showModal(): void;
+      };
+      dialog.showModal();
+      (dialog.querySelector("#confirm") as HTMLElement).focus();
+      dialog.removeAttribute("open");
+      dialog.showModal();
+      expect(document.activeElement).toBe(dialog.querySelector("#cancel"));
     });
   });
 });

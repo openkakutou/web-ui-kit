@@ -39,6 +39,13 @@ const SECTIONS = [
   "section-hidden",
 ];
 
+// Backlog item 038: each one in both themes, the page's own being light.
+const THEMED_SECTIONS = [
+  "section-small-controls",
+  "section-compact-inputs",
+  "section-list-navigation",
+];
+
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await waitForVisualReady(page);
@@ -51,6 +58,50 @@ for (const sectionId of SECTIONS) {
     await expect(section).toHaveScreenshot(`${sectionId}.png`);
   });
 }
+
+for (const sectionId of THEMED_SECTIONS) {
+  for (const theme of ["light", "dark"]) {
+    test(`${sectionId} matches its ${theme} baseline screenshot`, async ({
+      page,
+    }) => {
+      await page.evaluate((name) => {
+        document.documentElement.setAttribute("data-theme", name);
+      }, theme);
+      const section = page.locator(`#${sectionId}`);
+      await expect(section).toBeVisible();
+      await expect(section).toHaveScreenshot(`${sectionId}-${theme}.png`);
+    });
+  }
+}
+
+test("a list row group header is a heading with the focus ring on its button", async ({
+  page,
+}) => {
+  await page
+    .locator("#list-navigation-demo wuik-list-row")
+    .first()
+    .locator("button")
+    .focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#section-list-navigation")).toHaveScreenshot(
+    "section-list-navigation-focus.png",
+  );
+});
+
+test("a dialog with autofocus opens with the focus ring on its safe choice", async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    (
+      document.querySelector("#dialog-autofocus") as HTMLElement & {
+        showModal(): void;
+      }
+    ).showModal();
+  });
+  await expect(page.locator("#dialog-autofocus >> dialog")).toHaveScreenshot(
+    "dialog-autofocus.png",
+  );
+});
 
 test("help hint near the left edge of the screen keeps its popover inside the viewport", async ({
   page,

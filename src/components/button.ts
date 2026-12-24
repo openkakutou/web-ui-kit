@@ -14,6 +14,12 @@
  * warning. See
  * `.vibe/decisions/007-form-input-components-shared-conventions.md`.
  *
+ * The boolean `icon` attribute makes a button of one glyph or image: no side
+ * padding, as wide as it is tall (`--wuik-control-height`). The glyph is not
+ * a name, so an icon button needs an `aria-label` (a warning says so, as for
+ * an empty button); pair it with `<wuik-tooltip>` so sighted users get the
+ * name too.
+ *
  * Host `aria-*` attributes (`aria-label`, `aria-expanded`, `aria-controls`…)
  * are forwarded to the inner native button, so assistive technology sees them
  * on the element that takes focus.
@@ -59,6 +65,11 @@ TEMPLATE.innerHTML = `
       box-sizing: border-box;
       transition: background var(--wuik-motion-fast) var(--wuik-motion-ease),
         border-color var(--wuik-motion-fast) var(--wuik-motion-ease);
+    }
+
+    :host([icon]) button {
+      padding: 0;
+      min-width: var(--wuik-control-height);
     }
 
     button:focus-visible {
@@ -249,6 +260,10 @@ export class WuikButtonElement extends HTMLElement {
     if (isEmpty) {
       console.warn(
         "<wuik-button>: no accessible label — add slotted text content or an aria-label attribute.",
+      );
+    } else if (this.hasAttribute("icon") && !hasAccessibleLabel) {
+      console.warn(
+        "<wuik-button icon>: a glyph is not an accessible name — add an aria-label attribute.",
       );
     }
   }

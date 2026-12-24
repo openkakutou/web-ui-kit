@@ -294,9 +294,37 @@ export class WuikDialogElement extends HTMLElement {
     return [...slotted, this.#closeButton];
   }
 
+  /**
+   * Puts the focus on the descendant with the `autofocus` attribute when it
+   * can take it, else on the first focusable one. A confirmation sets
+   * `autofocus` on its safe choice, as the modal dialog pattern advises
+   * (https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/: focus the least
+   * destructive action when the dialog is a confirmation) and as the HTML
+   * dialog focusing steps do for native dialogs. A custom element that holds
+   * its own button (`<wuik-button>`) gets the focus on that button.
+   */
   #focusFirst(): void {
+    const preferred = this.#autofocusTarget();
+    if (preferred !== null) {
+      preferred.focus();
+      return;
+    }
     const [first] = this.#getFocusableElements();
     first?.focus();
+  }
+
+  #autofocusTarget(): HTMLElement | null {
+    const marked = this.querySelector<HTMLElement>("[autofocus]");
+    if (marked === null || marked.hidden) {
+      return null;
+    }
+    if (marked.matches(":disabled")) {
+      return null;
+    }
+    if (marked.shadowRoot === null) {
+      return marked;
+    }
+    return marked.shadowRoot.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
   }
 
   readonly #handleKeydown = (event: KeyboardEvent): void => {

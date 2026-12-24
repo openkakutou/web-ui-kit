@@ -27,7 +27,8 @@
     "textInputMin": "Enter a number of at least {{min}}.",
     "textInputMax": "Enter a number of at most {{max}}.",
     "textInputNotNumber": "Enter a valid number.",
-    "toggleRequired": "This option is required."
+    "toggleRequired": "This option is required.",
+    "textInputClearSearch": "Clear search"
   },
   "dialog": {
     "close": "Close"
@@ -47,5 +48,11 @@
     "choose": "Choose files",
     "chooseFolder": "Choose a folder",
     "folderUnreadable": "Could not read this folder"
+  },
+  "theme": {
+    "switchToLight": "Switch to light mode",
+    "switchToDark": "Switch to dark mode",
+    "light": "Light",
+    "dark": "Dark"
   }
 }

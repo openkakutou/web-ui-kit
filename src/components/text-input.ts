@@ -14,6 +14,14 @@
  * the built-in required check, and shows immediately regardless of touched
  * state — the escape hatch for validation this component can't know about
  * on its own (a format check, a server-side rejection). See
+ * `type="search"` makes a search field: a clear button shows while there is
+ * text (it empties the field, refocuses it and emits `wuik-input` and
+ * `wuik-change` with an empty value), and so does Escape; an empty search
+ * leaves Escape alone. `compact` makes a short, narrow field for a table's
+ * cell (24 px tall, the minimum target size of WCAG 2.2, no spin buttons):
+ * the host's `aria-label` then names the native input, since a cell has no
+ * room for a visible label, and an error message is read out and set as the
+ * input's `title` instead of being drawn under it.
  * `.vibe/decisions/024-text-input-visible-label-and-blur-validation.md` and
  * the shared `.vibe/decisions/007-form-input-components-shared-conventions.md`
  * invalid-state contract.
@@ -55,7 +63,14 @@ TEMPLATE.innerHTML = `
       color: var(--wuik-color-text);
     }
 
+    .control {
+      position: relative;
+      display: flex;
+    }
+
     input {
+      flex: 1;
+      min-width: 0;
       font: inherit;
       color: var(--wuik-color-text);
       background: var(--wuik-color-bg);
@@ -67,6 +82,42 @@ TEMPLATE.innerHTML = `
     }
 
     input:focus-visible {
+      outline: var(--wuik-focus-ring-width) solid var(--wuik-color-focus);
+      outline-offset: calc(-1 * var(--wuik-focus-ring-width));
+    }
+
+    input[type="search"]::-webkit-search-cancel-button {
+      display: none;
+    }
+
+    input[type="search"] {
+      padding-right: calc(var(--wuik-control-height) - var(--wuik-space-1));
+    }
+
+    .clear {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: var(--wuik-control-height);
+      padding: 0;
+      border: none;
+      border-radius: var(--wuik-radius-control);
+      background: transparent;
+      color: var(--wuik-color-text-muted);
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .clear[hidden] {
+      display: none;
+    }
+
+    .clear:hover {
+      color: var(--wuik-color-text);
+    }
+
+    .clear:focus-visible {
       outline: var(--wuik-focus-ring-width) solid var(--wuik-color-focus);
       outline-offset: calc(-1 * var(--wuik-focus-ring-width));
     }
@@ -99,12 +150,39 @@ TEMPLATE.innerHTML = `
     .wrapper.is-invalid ~ .error {
       display: block;
     }
+
+    :host([compact]) input {
+      min-height: 1.5rem;
+      padding: 0 var(--wuik-space-2);
+    }
+
+    :host([compact]) input[type="number"] {
+      appearance: textfield;
+    }
+
+    :host([compact]) input::-webkit-inner-spin-button,
+    :host([compact]) input::-webkit-outer-spin-button {
+      appearance: none;
+      margin: 0;
+    }
+
+    :host([compact]) .error {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   </style>
   <div class="wrapper">
     <label hidden>
       <span class="label-text"></span><span class="required-marker" aria-hidden="true" hidden> *</span>
     </label>
-    <input type="text" />
+    <div class="control">
+      <input type="text" />
+      <button class="clear" type="button" hidden>✕</button>
+    </div>
     <span class="hint" hidden></span>
   </div>
   <span class="error" role="status"></span>
@@ -125,6 +203,8 @@ export class WuikTextInputElement extends HTMLElement {
       "max",
       "step",
       "inputmode",
+      "compact",
+      "aria-label",
     ];
   }
 
@@ -133,6 +213,7 @@ export class WuikTextInputElement extends HTMLElement {
   readonly #labelText: HTMLElement;
   readonly #requiredMarker: HTMLElement;
   readonly #input: HTMLInputElement;
+  readonly #clear: HTMLButtonElement;
   readonly #hint: HTMLElement;
   readonly #error: HTMLElement;
   #touched = false;
@@ -149,6 +230,7 @@ export class WuikTextInputElement extends HTMLElement {
       ".required-marker",
     ) as HTMLElement;
     this.#input = shadow.querySelector("input") as HTMLInputElement;
+    this.#clear = shadow.querySelector(".clear") as HTMLButtonElement;
     this.#hint = shadow.querySelector(".hint") as HTMLElement;
     this.#error = shadow.querySelector(".error") as HTMLElement;
 
@@ -161,6 +243,8 @@ export class WuikTextInputElement extends HTMLElement {
     this.#input.addEventListener("input", this.#handleInput);
     this.#input.addEventListener("change", this.#handleChange);
     this.#input.addEventListener("blur", this.#handleBlur);
+    this.#input.addEventListener("keydown", this.#handleKeydown);
+    this.#clear.addEventListener("click", this.#handleClear);
   }
 
   connectedCallback(): void {
@@ -200,6 +284,7 @@ export class WuikTextInputElement extends HTMLElement {
     this.#input.value = this.getAttribute("value") ?? "";
     this.#touched = false;
     this.#updateValidity();
+    this.#syncClearButton();
   }
 
   /**
@@ -227,6 +312,13 @@ export class WuikTextInputElement extends HTMLElement {
 
     this.#renderNumberAttributes();
 
+    const ariaLabel = this.getAttribute("aria-label");
+    if (ariaLabel) {
+      this.#input.setAttribute("aria-label", ariaLabel);
+    } else {
+      this.#input.removeAttribute("aria-label");
+    }
+
     const required = this.hasAttribute("required");
     this.#input.required = required;
     if (required) {
@@ -241,10 +333,28 @@ export class WuikTextInputElement extends HTMLElement {
     this.#input.disabled = disabled;
 
     this.#updateValidity();
+    this.#syncClearButton();
   }
 
   get #isNumber(): boolean {
     return this.getAttribute("type") === "number";
+  }
+
+  get #isSearch(): boolean {
+    return this.getAttribute("type") === "search";
+  }
+
+  /** The clear button shows only on an enabled search field that has text. */
+  #syncClearButton(): void {
+    const showing =
+      this.#isSearch &&
+      !this.hasAttribute("disabled") &&
+      this.#input.value !== "";
+    this.#clear.hidden = !showing;
+    this.#clear.setAttribute(
+      "aria-label",
+      t("forms.textInputClearSearch", "Clear search"),
+    );
   }
 
   #bound(name: "min" | "max"): number | null {
@@ -264,7 +374,13 @@ export class WuikTextInputElement extends HTMLElement {
    */
   #renderNumberAttributes(): void {
     const isNumber = this.#isNumber;
-    this.#input.type = isNumber ? "number" : "text";
+    let nativeType = "text";
+    if (isNumber) {
+      nativeType = "number";
+    } else if (this.#isSearch) {
+      nativeType = "search";
+    }
+    this.#input.type = nativeType;
     for (const name of ["min", "max", "step"]) {
       const value = this.getAttribute(name);
       if (isNumber && value !== null) {
@@ -330,7 +446,14 @@ export class WuikTextInputElement extends HTMLElement {
     } else {
       this.#input.removeAttribute("aria-describedby");
     }
-    this.#error.textContent = this.#messageFor(validity.reason);
+    const message = this.#messageFor(validity.reason);
+    this.#error.textContent = message;
+    // A compact field has no room for the message under it: it is on hover.
+    if (validity.invalid && this.hasAttribute("compact")) {
+      this.#input.title = message;
+    } else {
+      this.#input.removeAttribute("title");
+    }
   }
 
   #messageFor(reason: TextInputValidityReason): string {
@@ -379,6 +502,7 @@ export class WuikTextInputElement extends HTMLElement {
     if (this.#touched) {
       this.#updateValidity();
     }
+    this.#syncClearButton();
     this.dispatchEvent(
       new CustomEvent("wuik-input", {
         detail: { value: this.#input.value },
@@ -399,6 +523,42 @@ export class WuikTextInputElement extends HTMLElement {
         composed: true,
       }),
     );
+  };
+
+  readonly #clearText = (): void => {
+    this.#input.value = "";
+    this.#syncClearButton();
+    this.#input.focus();
+    this.dispatchEvent(
+      new CustomEvent("wuik-input", {
+        detail: { value: "" },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    this.dispatchEvent(
+      new CustomEvent("wuik-change", {
+        detail: { value: "" },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  };
+
+  readonly #handleClear = (): void => {
+    this.#clearText();
+  };
+
+  /** Escape clears a search that has text; an empty one leaves Escape to the page (a dialog it is in). */
+  readonly #handleKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== "Escape" || !this.#isSearch) {
+      return;
+    }
+    if (this.#input.value === "" || this.hasAttribute("disabled")) {
+      return;
+    }
+    event.preventDefault();
+    this.#clearText();
   };
 
   readonly #handleBlur = (): void => {

@@ -11,6 +11,8 @@ export { WuikDialogElement } from "./dialog.ts";
 export { WuikFileButtonElement } from "./file-button.ts";
 export { WuikFileDropZoneElement } from "./file-drop-zone.ts";
 export { WuikHelpHintElement } from "./help-hint.ts";
+export { attachListNavigation } from "./list-navigation.ts";
+export type { ListNavigationOptions } from "./list-navigation.ts";
 export { WuikListRowElement } from "./list-row.ts";
 export { WuikPanelElement } from "./panel.ts";
 export {

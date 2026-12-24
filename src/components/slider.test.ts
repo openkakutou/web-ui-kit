@@ -145,6 +145,81 @@ describe("wuik-slider", () => {
 // below calls initI18n itself first — see the equivalent note in
 // shortcut-panel.test.ts for why that's safe against the i18n module's
 // module-scoped active-instance singleton.
+describe("wuik-slider — readout", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  const readout = (slider: Element) =>
+    slider.shadowRoot?.querySelector(".readout") as HTMLElement;
+
+  it("shows the number by default", () => {
+    const slider = mountSlider({ value: "40" });
+    expect(readout(slider).textContent).toBe("40");
+    expect(readout(slider).hidden).toBe(false);
+  });
+
+  it("hides the readout with hide-readout, the native range still giving the value to screen readers", () => {
+    const slider = mountSlider({
+      value: "40",
+      "hide-readout": "",
+      label: "Zoom",
+    });
+    expect(readout(slider).hidden).toBe(true);
+    expect(nativeInput(slider).value).toBe("40");
+    slider.removeAttribute("hide-readout");
+    expect(readout(slider).hidden).toBe(false);
+  });
+
+  it("shows the text the app's formatValue gives, at the start and as the value moves", () => {
+    const slider = mountSlider({
+      min: "0",
+      max: "100",
+      value: "10",
+    }) as HTMLElement & {
+      formatValue: ((value: number) => string) | null;
+    };
+    slider.formatValue = (value) => (value < 50 ? "Close" : "Far");
+    expect(readout(slider).textContent).toBe("Close");
+    nativeInput(slider).value = "80";
+    nativeInput(slider).dispatchEvent(new Event("input"));
+    expect(readout(slider).textContent).toBe("Far");
+  });
+
+  it("gives the same text to assistive technology as aria-valuetext, as the slider pattern asks when the number alone is not meaningful", () => {
+    const slider = mountSlider({ value: "10" }) as HTMLElement & {
+      formatValue: ((value: number) => string) | null;
+    };
+    slider.formatValue = () => "Close";
+    expect(nativeInput(slider).getAttribute("aria-valuetext")).toBe("Close");
+    nativeInput(slider).value = "20";
+    nativeInput(slider).dispatchEvent(new Event("input"));
+    expect(nativeInput(slider).getAttribute("aria-valuetext")).toBe("Close");
+  });
+
+  it("goes back to the number, with no aria-valuetext, when formatValue is cleared", () => {
+    const slider = mountSlider({ value: "10" }) as HTMLElement & {
+      formatValue: ((value: number) => string) | null;
+    };
+    slider.formatValue = () => "Close";
+    slider.formatValue = null;
+    expect(readout(slider).textContent).toBe("10");
+    expect(nativeInput(slider).hasAttribute("aria-valuetext")).toBe(false);
+  });
+
+  it("never sends the formatted text in its events, which keep the number", () => {
+    const slider = mountSlider({ value: "10" }) as HTMLElement & {
+      formatValue: ((value: number) => string) | null;
+    };
+    slider.formatValue = () => "Close";
+    const handler = vi.fn();
+    slider.addEventListener("wuik-input", handler);
+    nativeInput(slider).value = "30";
+    nativeInput(slider).dispatchEvent(new Event("input"));
+    expect(handler.mock.calls[0][0].detail).toEqual({ value: 30 });
+  });
+});
+
 describe("wuik-slider — localization", () => {
   beforeEach(() => {
     window.localStorage.clear();

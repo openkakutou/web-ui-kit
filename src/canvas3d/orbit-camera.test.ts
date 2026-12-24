@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   clampDistance,
   clampElevation,
@@ -284,6 +284,51 @@ describe("detectWebglSupport", () => {
     };
     expect(() => detectWebglSupport(() => canvas)).not.toThrow();
     expect(detectWebglSupport(() => canvas)).toBe(false);
+  });
+
+  it("releases the context it probed with, so mounting again and again never uses up the browser's contexts", () => {
+    const loseContext = vi.fn();
+    const context = {
+      getExtension: (name: string) =>
+        name === "WEBGL_lose_context" ? { loseContext } : null,
+    };
+    const canvas = { getContext: () => context };
+    expect(detectWebglSupport(() => canvas)).toBe(true);
+    expect(loseContext).toHaveBeenCalledOnce();
+  });
+
+  it("releases the legacy context too, and only the one it got", () => {
+    const loseContext = vi.fn();
+    const context = {
+      getExtension: () => ({ loseContext }),
+    };
+    const getContext = vi.fn((type: string) =>
+      type === "webgl" ? context : null,
+    );
+    expect(detectWebglSupport(() => ({ getContext }))).toBe(true);
+    expect(loseContext).toHaveBeenCalledOnce();
+  });
+
+  it("still says yes when the context has no way to be released", () => {
+    expect(detectWebglSupport(() => ({ getContext: () => ({}) }))).toBe(true);
+    expect(
+      detectWebglSupport(() => ({
+        getContext: () => ({ getExtension: () => null }),
+      })),
+    ).toBe(true);
+  });
+
+  it("still says yes when releasing the context throws", () => {
+    const context = {
+      getExtension: () => ({
+        loseContext: () => {
+          throw new Error("lost");
+        },
+      }),
+    };
+    expect(detectWebglSupport(() => ({ getContext: () => context }))).toBe(
+      true,
+    );
   });
 
   it("returns false against a real jsdom canvas, since jsdom implements no WebGL context", () => {

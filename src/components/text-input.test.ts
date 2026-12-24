@@ -338,6 +338,164 @@ describe("wuik-text-input", () => {
       expect(handler.mock.calls[0][0].detail).toEqual({ value: "7" });
     });
   });
+  describe("a number in a table cell", () => {
+    it("gives the native input the host's aria-label as its name, with no visible label", () => {
+      const el = mountTextInput({
+        type: "number",
+        "aria-label": "Frame 3 duration",
+      });
+      expect(nativeInput(el).getAttribute("aria-label")).toBe(
+        "Frame 3 duration",
+      );
+      expect(labelEl(el)?.hidden).toBe(true);
+      el.setAttribute("aria-label", "Frame 4 duration");
+      expect(nativeInput(el).getAttribute("aria-label")).toBe(
+        "Frame 4 duration",
+      );
+      el.removeAttribute("aria-label");
+      expect(nativeInput(el).hasAttribute("aria-label")).toBe(false);
+    });
+
+    it("keeps the error text out of the layout of a compact field, but spoken and on hover", () => {
+      const el = mountTextInput({
+        type: "number",
+        compact: "",
+        required: "",
+        "aria-label": "Duration",
+      });
+      nativeInput(el).dispatchEvent(new Event("blur"));
+      const css = hostStyleText(el);
+      expect(css).toMatch(
+        /:host\(\[compact\]\) \.error\s*{[^}]*position:\s*absolute/,
+      );
+      expect(nativeInput(el).title).toBe("This field is required.");
+      expect(nativeInput(el).getAttribute("aria-describedby")).toContain(
+        errorEl(el).id,
+      );
+    });
+
+    it("has no title on a field that is not compact", () => {
+      const el = mountTextInput({
+        type: "number",
+        required: "",
+        label: "Duration",
+      });
+      nativeInput(el).dispatchEvent(new Event("blur"));
+      expect(nativeInput(el).hasAttribute("title")).toBe(false);
+    });
+
+    it("drops the title once the value is valid again", () => {
+      const el = mountTextInput({
+        type: "number",
+        compact: "",
+        required: "",
+        "aria-label": "Duration",
+      });
+      nativeInput(el).dispatchEvent(new Event("blur"));
+      nativeInput(el).value = "4";
+      nativeInput(el).dispatchEvent(new Event("input"));
+      expect(nativeInput(el).hasAttribute("title")).toBe(false);
+    });
+
+    it("is shorter and narrower than a form field, with no spin buttons", () => {
+      const css = hostStyleText(mountTextInput({ compact: "" }));
+      expect(css).toMatch(
+        /:host\(\[compact\]\) input\s*{[^}]*min-height:\s*1\.5rem/,
+      );
+      expect(css).toMatch(
+        /:host\(\[compact\]\) input\s*{[^}]*padding:\s*0 var\(--wuik-space-2\)/,
+      );
+      expect(css).toContain("::-webkit-inner-spin-button");
+    });
+  });
+
+  describe("type=search", () => {
+    const clearButton = (el: Element) =>
+      el.shadowRoot?.querySelector("button.clear") as HTMLButtonElement;
+
+    it("renders a native search input, which screen readers announce as a search box", () => {
+      const el = mountTextInput({ type: "search", label: "Find" });
+      expect(nativeInput(el).type).toBe("search");
+    });
+
+    it("shows the clear button only while there is text, named in the app's language", () => {
+      const el = mountTextInput({ type: "search", label: "Find" });
+      expect(clearButton(el).hidden).toBe(true);
+      nativeInput(el).value = "walk";
+      nativeInput(el).dispatchEvent(new Event("input"));
+      expect(clearButton(el).hidden).toBe(false);
+      expect(clearButton(el).getAttribute("aria-label")).toBe("Clear search");
+    });
+
+    it("shows the clear button for a value given at the start", () => {
+      const el = mountTextInput({ type: "search", value: "walk" });
+      expect(clearButton(el).hidden).toBe(false);
+    });
+
+    it("has no clear button when it is not a search", () => {
+      const el = mountTextInput({ label: "Name", value: "Ken" });
+      expect(clearButton(el).hidden).toBe(true);
+    });
+
+    it("clears the text, puts the focus back in the field and says so with wuik-input and wuik-change", () => {
+      const el = mountTextInput({ type: "search", value: "walk" });
+      const input = vi.fn();
+      const change = vi.fn();
+      el.addEventListener("wuik-input", input);
+      el.addEventListener("wuik-change", change);
+      clearButton(el).click();
+      expect(nativeInput(el).value).toBe("");
+      expect((el as HTMLInputElement).value).toBe("");
+      expect(el.shadowRoot?.activeElement).toBe(nativeInput(el));
+      expect(input.mock.calls[0][0].detail).toEqual({ value: "" });
+      expect(change.mock.calls[0][0].detail).toEqual({ value: "" });
+      expect(clearButton(el).hidden).toBe(true);
+    });
+
+    it("clears on Escape when there is text, and keeps Escape for the page when there is none", () => {
+      const el = mountTextInput({ type: "search", value: "walk" });
+      const escapeKey = () =>
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          bubbles: true,
+          cancelable: true,
+        });
+      const first = escapeKey();
+      nativeInput(el).dispatchEvent(first);
+      expect(nativeInput(el).value).toBe("");
+      expect(first.defaultPrevented).toBe(true);
+      const second = escapeKey();
+      nativeInput(el).dispatchEvent(second);
+      expect(second.defaultPrevented).toBe(false);
+    });
+
+    it("does not clear on Escape in a field that is not a search", () => {
+      const el = mountTextInput({ value: "Ken" });
+      nativeInput(el).dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+      expect(nativeInput(el).value).toBe("Ken");
+    });
+
+    it("hides the clear button of a disabled field", () => {
+      const el = mountTextInput({
+        type: "search",
+        value: "walk",
+        disabled: "",
+      });
+      expect(clearButton(el).hidden).toBe(true);
+    });
+
+    it("does not show a number's range message for a search", () => {
+      const el = mountTextInput({ type: "search", value: "abc", min: "1" });
+      expect(wrapperEl(el).classList.contains("is-invalid")).toBe(false);
+    });
+
+    it("hides the browser's own clear cross, which the field replaces", () => {
+      const css = hostStyleText(mountTextInput({ type: "search" }));
+      expect(css).toContain("::-webkit-search-cancel-button");
+    });
+  });
 });
 
 // Appended after every English-hardcoded-text test above, and each test

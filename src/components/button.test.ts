@@ -244,4 +244,41 @@ describe("wuik-button", () => {
       expect(css).toMatch(/:host\(\[hidden\]\)\s*{[^}]*display:\s*none/);
     });
   });
+
+  describe("icon attribute", () => {
+    it("drops the side padding and makes the button as wide as it is tall", () => {
+      const css = hostStyleText(
+        mountButton("✕", { icon: "", "aria-label": "Close" }),
+      );
+      expect(css).toMatch(/:host\(\[icon\]\) button\s*{[^}]*padding:\s*0/);
+      expect(css).toMatch(
+        /:host\(\[icon\]\) button\s*{[^}]*min-width:\s*var\(--wuik-control-height\)/,
+      );
+    });
+
+    it("does not warn when the glyph has an aria-label", () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      mountButton("✕", { icon: "", "aria-label": "Close" });
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+
+    it("warns when the button only has a glyph and no accessible name, as the glyph is not a name", () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      mountButton("✕", { icon: "" });
+      expect(warnSpy).toHaveBeenCalledOnce();
+      expect(warnSpy.mock.calls[0][0]).toContain("icon");
+    });
+
+    it("does not warn about the missing name of a plain button that has text", () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      mountButton("Close");
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+
+    it("accepts aria-labelledby as the name", () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      mountButton("✕", { icon: "", "aria-labelledby": "title" });
+      expect(warnSpy).not.toHaveBeenCalled();
+    });
+  });
 });

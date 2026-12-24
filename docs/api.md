@@ -32,6 +32,11 @@
 | `WuikTextInputElement` | custom element class (`<wuik-text-input>`) | `src/components/text-input.ts` |
 | `WuikCheckboxElement` | custom element class (`<wuik-checkbox>`) | `src/components/checkbox.ts` |
 | `WuikSwitchElement` | custom element class (`<wuik-switch>`) | `src/components/switch.ts` |
+| `attachListNavigation` | function | `src/components/list-navigation.ts` |
+| `ListNavigationOptions` | TypeScript type (type-only export) | `src/components/list-navigation.ts` |
+| `createThemeController` | function | `src/theme/theme-controller.ts` |
+| `Theme`, `ThemeController` | TypeScript types (type-only export) | `src/theme/theme-controller.ts` |
+| `WuikThemeSwitchElement` | custom element class (`<wuik-theme-switch>`) | `src/theme/theme-switch.ts` |
 | `WuikViewportElement` | custom element class (`<wuik-viewport>`) | `src/canvas/viewport.ts` |
 | `WuikViewport3DElement` | custom element class (`<wuik-viewport-3d>`) | `src/canvas3d/viewport-3d.ts` |
 | `CommandStack` | class | `src/history/command-stack.ts` |
@@ -168,6 +173,9 @@ Wraps a native `<input type="range">` with a value readout.
 | `value` | Current value, clamped into `[min, max]`. A well-formed out-of-range value is just clamped (like a native input); a non-numeric attribute or `min >= max` falls back to the defaults **and** shows a visible invalid indicator (`aria-invalid`, red outline, inline error text) instead of silently defaulting. |
 | `label` | Sets an accessible name (`aria-label`) on the native input. |
 | `disabled` | Forwarded to the native input; stops emitting events. |
+| `hide-readout` | Hides the number shown beside the slider. The native range still gives the value to assistive technology. |
+
+The `formatValue` property (`(value: number) => string`, `null` to remove) replaces the number shown beside the slider by a text of the app's ("Close", "Far") and gives the same text to assistive technology as `aria-valuetext`, as the [slider pattern](https://www.w3.org/WAI/ARIA/apg/patterns/slider/) asks when the number alone is not meaningful. Events keep the number.
 
 | Event | Detail | Fired when |
 |---|---|---|
@@ -216,6 +224,7 @@ Wraps a native `<button>`.
 | `variant` | `primary` (default), `secondary`, `ghost`, `danger` (filled), or `danger-outline` (transparent fill, error-colored edge, regular text color — use it for a destructive action when the view already shows its one filled primary; the edge meets 3:1 and the label 4.5:1 against the surface in both themes). An unrecognized value falls back to `primary`. |
 | `disabled` | Forwarded to the native button. |
 | `type` | Forwarded to the native button's `type`. Default `button` (never `submit` by default). |
+| `icon` | Boolean attribute for a button of one glyph or image: no side padding, as wide as it is tall (`--wuik-control-height`), whatever the `variant`. A glyph is not an accessible name: without `aria-label` or `aria-labelledby` a development-time `console.warn` says so. Wrap it in `<wuik-tooltip>` so sighted users get the name too. |
 | `pressed` | Boolean attribute for a toggle-style/selectable button. Applies a token-driven "pressed" visual on top of the current `variant` and sets `aria-pressed="true"` on the native button. When absent, `aria-pressed` is removed entirely (never `"false"`) so a plain button never gains toggle semantics. See `.vibe/decisions/018-button-pressed-state-design.md`. |
 | `aria-*` | Every other `aria-*` attribute set on the host (`aria-label`, `aria-expanded`, `aria-controls`…) is mirrored onto the native button, including later changes and removals, so assistive technology sees it on the focused element. `aria-pressed` is excluded: it is owned by `pressed`. |
 
@@ -232,8 +241,10 @@ Wraps a native `<input>` (`type="text"`, or `type="number"` via the `type` attri
 | `value` | The field's current value. Setting this attribute (or the `.value` property, which reflects onto it) resets the touched state, so a programmatic reset clears any stale invalid state too. |
 | `error` | A consumer-supplied validation message (e.g. a server-side rejection). Shown immediately regardless of touched state, and always takes priority over the built-in required check. An empty/blank value falls back to the built-in check. |
 | `disabled` | Forwarded to the native input. A disabled field never shows the invalid state, even if required and empty. |
-| `type` | `text` (default) or `number`; any other value falls back to `text`. In `number` mode the native input is `type="number"` (role `spinbutton`, ArrowUp/ArrowDown stepping). Switching it live keeps the typed value. |
+| `type` | `text` (default), `number` or `search`; any other value falls back to `text`. `search` is a native search input (role `searchbox`) with a clear button: it shows while there is text, is named `t("forms.textInputClearSearch", "Clear search")`, empties the field, puts the focus back in it and emits `wuik-input` and `wuik-change` with `""`. Escape does the same while there is text; on an empty search Escape is left to the page (a dialog around it). The browser's own cross is hidden. In `number` mode the native input is `type="number"` (role `spinbutton`, ArrowUp/ArrowDown stepping). Switching it live keeps the typed value. |
 | `min`, `max`, `step` | Number mode only: forwarded to the native input. After the field is blurred, a non-empty value that is not a finite number, is below `min` or above `max` shows the invalid state (reason `range`) with a localized message adapted to which bounds exist. An empty non-required value stays valid; a custom `error` still wins. |
+| `compact` | A short field for a table's cell: 24 px tall (the minimum target size of [WCAG 2.2, 2.5.8](https://www.w3.org/TR/WCAG22/#target-size-minimum)), narrower padding, no spin buttons (ArrowUp/ArrowDown still step a number). It takes the width its host is given (`style="width: 4rem"`). An error message is not drawn under it: it is read out through `aria-describedby` and set as the input's `title`, and the red outline still shows. |
+| `aria-label` | Names the native input, for a field with no visible `label` (a cell under a column header says what, not which row: "Frame 3 duration"). |
 | `inputmode` | Forwarded to the native input if set. Otherwise in number mode: `numeric` when `step` is absent or a positive integer, `decimal` for any other step (e.g. `0.1`, `any`); nothing in text mode. |
 
 | Event | Detail | Fired when |
@@ -301,7 +312,24 @@ Grouped navigation for editors with several sections.
 
 ### `<wuik-list-row>`
 
-28 px list row. Attributes `selected` (→ `aria-current="true"`, accent bar), `disabled`, `aria-disabled="true"` (unavailable but still focusable: ignores activation, dimmed with a dotted underline so it is not colour alone; `disabled` wins if both are set), `expandable` (disclosure with `aria-expanded`), `expanded`. Slots: default and `end`. Event `wuik-toggle` (`detail.expanded`) when an expandable row is toggled.
+28 px list row (taller when it has a second text). Attributes `selected` (→ `aria-current="true"`, accent bar), `disabled`, `aria-disabled="true"` (unavailable but still focusable: ignores activation, dimmed with a dotted underline so it is not colour alone; `disabled` wins if both are set), `expandable` (disclosure with `aria-expanded`), `expanded`. Slots: default, `secondary` (a second, quieter text under the main one, one line cut with an ellipsis, read as part of the row's name) and `end`. `heading-level="1"`–`"6"` (any other value gives 2) puts the row's button inside a heading of that level, as in the [accordion pattern](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/): the header of a group that opens and closes, listed by screen readers among the headings. The row does not know the content it opens: `aria-controls` cannot cross a shadow root, so hide that content with `hidden` on the `wuik-toggle` event. Event `wuik-toggle` (`detail.expanded`) when an expandable row is toggled.
+
+### `attachListNavigation(list, options?)`
+
+Makes the `<wuik-list-row>`s inside `list` one tab stop, with the [roving tabindex](https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_roving_tabindex) of the ARIA practices. Returns a function that detaches it.
+
+| Key | Effect |
+|---|---|
+| ArrowDown, ArrowUp | The next, the previous row (no wrap). |
+| Home, End | The first, the last row. |
+| A letter or digit | Type to find, as in the [listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/): the next row with a word that starts with what was typed; the next keys narrow it, a pause of 700 ms starts again. Case and accents are ignored on both sides ("e" finds "Étourdi"). A row's `data-typeahead` text replaces its content as what typing looks at (a group header with a count in it). |
+
+Rows that are `hidden`, or inside a `hidden` part of the list (a closed group, a filtered-out entry), are skipped; a `hidden` part around the whole list does not count. The rows are read when a key is pressed, so a list built again needs nothing more. Group headers are rows too (`expandable`).
+
+| Option | Meaning |
+|---|---|
+| `preferredRow: () => HTMLElement \| null` | The row that holds the tab stop before any has been used (the selected one), when it is visible. |
+| `onChoose: (rows: HTMLElement[]) => void` | Turns the keys into a selection, as in the [multi-select listbox](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/examples/listbox-scrollable/): a move chooses the row it lands on; with Shift, the range from the anchor (the row last clicked, or moved to without Shift) to it; Ctrl+A or Cmd+A every visible row. Without `onChoose` the keys only move the focus and leave Ctrl, Cmd and Alt combinations to the page. Click handling, and Shift+click or Ctrl+click, stay the app's; a Shift+click does not move the anchor. |
 
 ### `<wuik-badge>`
 
@@ -357,10 +385,11 @@ A modal dialog/popup built on a real `<dialog>` element. Calls the browser's nat
 | Attribute/property | Meaning |
 |---|---|
 | `open` (attribute, reflected) / `.open` (property) | Whether the dialog is open. Setting it directly is equivalent to calling `showModal()`/`close()`. |
+| `autofocus` (on a descendant of the dialog) | The element that gets the focus when the dialog opens, instead of the first focusable one: put it on the safe choice of a confirmation (`<wuik-button autofocus>Stay</wuik-button>`), as the [modal dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) advises. On a custom element that holds its own button the focus goes to that button. A hidden or disabled one is skipped and the first focusable element is used. |
 
 | Method | Effect |
 |---|---|
-| `showModal()` | Opens the dialog: captures the currently focused element (to restore focus to on close), moves focus to the first focusable element inside (the built-in close button if there is nothing else), and traps `Tab`/`Shift+Tab` within the dialog's own controls. |
+| `showModal()` | Opens the dialog: captures the currently focused element (to restore focus to on close), moves focus to the `autofocus` element, else the first focusable element inside (the built-in close button if there is nothing else), and traps `Tab`/`Shift+Tab` within the dialog's own controls. |
 | `close()` | Closes the dialog and returns focus to whatever element triggered the open (skipped if that element is no longer in the document). |
 
 Also closes on `Escape`, on a click of the built-in close button, and on a genuine backdrop click (a `mousedown` and `click` both landing on the backdrop — a drag started inside the content and released outside it is not mistaken for one).
@@ -370,6 +399,21 @@ Also closes on `Escape`, on a click of the built-in close button, and on a genui
 | `wuik-close` | `{ reason: "escape" \| "backdrop" \| "close-button" \| "api" }` | The dialog closes, for any of the four causes above (`"api"` is the `close()` method). |
 
 The built-in close button ("×", labelled via `t("dialog.close", "Close")`) is last in the dialog's own tab order — a dialog's real content is reached before it — but stays visually pinned to its conventional top-right spot.
+
+## Theme (`src/theme/`)
+
+The tokens follow no system theme by themselves, only `data-theme` on the root element. `createThemeController(storageKey?)` is what sets it.
+
+| Member | Meaning |
+|---|---|
+| `start()` | Sets `data-theme` to the choice remembered under `storageKey` (`"light"` or `"dark"`), else `light` when the system prefers it, else `dark`. Does not remember it. Call it first in the app's entry module, before anything is drawn, so the first paint has the right colours. |
+| `current()` | `"dark"` or `"light"`, read from `data-theme` (dark unless it says `light`). |
+| `set(theme)`, `toggle()` | Change `data-theme`, remember the choice under `storageKey` (a blocked storage is ignored) and tell every controller of the page. Without `storageKey` nothing is remembered. |
+| `onChange(listener)` | `listener(theme)` after each change on the page; returns the way to stop. |
+
+### `<wuik-theme-switch>`
+
+`<wuik-theme-switch storage-key="my-app-theme" [compact]>`: a secondary `<wuik-button>` that switches the theme and names the one it switches to ("Switch to light mode", `t("theme.switchToLight", …)`; French in the kit's catalog). `storage-key` is the app's own key and should be the one given to `createThemeController`. `compact` shows one short word ("Light", "Dark") and keeps the full text as the accessible name. Every switch of the page, and the locale, refresh it.
 
 ## Feedback components (`src/components/`)
 
@@ -452,7 +496,7 @@ Interaction:
 - A dismissible on-screen hint (`"Drag to orbit • Shift+drag or right-drag to pan • Scroll to zoom"`) is shown until the first successful interaction, then hidden for the lifetime of that instance.
 - A built-in, always-visible "Reset view" button is rendered as part of the component's own chrome — reachable by mouse without needing the `0`/`Home` keyboard shortcut, since panning has no other bounded way back (decision `010`).
 
-**WebGL-unsupported fallback:** on connect, the component feature-detects WebGL support once. If unsupported, it adds an `is-unsupported` class to the host, hides the interactive area entirely, and shows a `role="status"` panel stating that 3D preview is unavailable in this browser/environment with a suggested next step (update the browser / enable hardware acceleration) — deliberately a neutral/muted treatment, not the danger-adjacent invalid-configuration styling, since this is an environment fact rather than a user-correctable mistake (decision `010`). No orbit/pan/zoom/reset controls are rendered in this state.
+**WebGL-unsupported fallback:** on connect, the component feature-detects WebGL support once, with a probe context it releases (`WEBGL_lose_context`) before going on, so mounting again and again never uses up the browser's contexts (about 16 per page). If unsupported, it adds an `is-unsupported` class to the host, hides the interactive area entirely, and shows a `role="status"` panel stating that 3D preview is unavailable in this browser/environment with a suggested next step (update the browser / enable hardware acceleration) — deliberately a neutral/muted treatment, not the danger-adjacent invalid-configuration styling, since this is an environment fact rather than a user-correctable mistake (decision `010`). No orbit/pan/zoom/reset controls are rendered in this state.
 
 Default slot: the wrapped content (typically a single `<canvas>`). Named `overlay` slot: same purpose as `<wuik-viewport>`'s — an optional place for a consumer's own chrome positioned over the stage.
 

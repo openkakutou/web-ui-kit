@@ -27,6 +27,8 @@ import "../src/components/checkbox.ts";
 import "../src/components/switch.ts";
 import "../src/components/sidebar-nav.ts";
 import "../src/components/toast.ts";
+import "../src/theme/theme-switch.ts";
+import { attachListNavigation } from "../src/components/list-navigation.ts";
 import { initI18n } from "../src/i18n/i18n.ts";
 import { ShortcutManager } from "../src/shortcuts/shortcut-manager.ts";
 
@@ -559,3 +561,70 @@ Object.defineProperty(acceptedDrop, "dataTransfer", {
   value: { files: [new File(["x"], "kfm.sff")] },
 });
 failedZone.shadowRoot.querySelector(".zone").dispatchEvent(acceptedDrop);
+
+// Backlog item 038, appended last like every section above (decision 020).
+app.insertAdjacentHTML(
+  "beforeend",
+  `
+  <h2>Icon buttons, theme switch, slider readout</h2>
+  <div id="section-small-controls" style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap; max-width: 560px;">
+    <wuik-button icon variant="ghost" aria-label="Move up">↑</wuik-button>
+    <wuik-button icon variant="secondary" aria-label="Move down">↓</wuik-button>
+    <wuik-button icon aria-label="Add">+</wuik-button>
+    <wuik-button icon variant="danger-outline" aria-label="Delete">✕</wuik-button>
+    <wuik-button icon variant="ghost" aria-label="Disabled" disabled>↑</wuik-button>
+    <wuik-theme-switch></wuik-theme-switch>
+    <wuik-theme-switch compact></wuik-theme-switch>
+    <wuik-slider label="Distance" min="0" max="100" value="20" style="width: 220px;" id="slider-formatted"></wuik-slider>
+    <wuik-slider label="Zoom" min="0" max="100" value="60" hide-readout style="width: 220px;"></wuik-slider>
+  </div>
+
+  <h2>Compact number inputs and search</h2>
+  <div id="section-compact-inputs" style="display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; max-width: 640px;">
+    <table style="border-collapse: collapse;">
+      <thead><tr><th style="text-align: left; padding: 4px;">Frame</th><th style="padding: 4px;">Duration</th><th style="padding: 4px;">X</th></tr></thead>
+      <tbody>
+        <tr><td style="padding: 4px;">1</td><td style="padding: 4px;"><wuik-text-input compact type="number" min="1" value="4" aria-label="Frame 1 duration" style="width: 64px;"></wuik-text-input></td><td style="padding: 4px;"><wuik-text-input compact type="number" value="-12" aria-label="Frame 1 X" style="width: 64px;"></wuik-text-input></td></tr>
+        <tr><td style="padding: 4px;">2</td><td style="padding: 4px;"><wuik-text-input compact type="number" min="1" value="0" aria-label="Frame 2 duration" style="width: 64px;"></wuik-text-input></td><td style="padding: 4px;"><wuik-text-input compact type="number" value="3" aria-label="Frame 2 X" style="width: 64px;"></wuik-text-input></td></tr>
+      </tbody>
+    </table>
+    <div style="display: flex; flex-direction: column; gap: 12px; width: 240px;">
+      <wuik-text-input type="search" label="Find an animation" value="walk"></wuik-text-input>
+      <wuik-text-input type="search" label="Empty search" placeholder="Search…"></wuik-text-input>
+    </div>
+  </div>
+
+  <h2>List rows with a second text and group headers</h2>
+  <div id="section-list-navigation" style="width: 300px;">
+    <div id="list-navigation-demo">
+      <wuik-list-row expandable expanded heading-level="3" data-typeahead="Stance and walking"><span>Stance and walking</span><span slot="end">2</span></wuik-list-row>
+      <div>
+        <wuik-list-row selected>0 Standing<span slot="secondary">Played by states 0, 10 and 20</span></wuik-list-row>
+        <wuik-list-row>5 Turning<span slot="secondary">Played by state 5</span></wuik-list-row>
+      </div>
+      <wuik-list-row expandable heading-level="3"><span>Jumping</span><span slot="end">4</span></wuik-list-row>
+      <div hidden>
+        <wuik-list-row>40 Jump start</wuik-list-row>
+      </div>
+      <wuik-list-row>9000 A row with a very long name that has to be cut with an ellipsis<span slot="secondary">A second text that is long too and has to be cut as well at the edge</span></wuik-list-row>
+    </div>
+  </div>
+
+  <h2>Confirmation dialog</h2>
+  <div id="section-dialog-autofocus">
+    <wuik-dialog id="dialog-autofocus">
+      <h3 slot="heading">Leave this character?</h3>
+      <p>Your changes have not been exported.</p>
+      <div style="display: flex; gap: 8px; justify-content: flex-end;">
+        <wuik-button id="dialog-leave" variant="danger-outline">Leave</wuik-button>
+        <wuik-button id="dialog-stay" variant="secondary" autofocus>Stay</wuik-button>
+      </div>
+    </wuik-dialog>
+  </div>
+`,
+);
+
+document.querySelector("#slider-formatted").formatValue = (value) =>
+  value < 50 ? "Close" : "Far";
+
+attachListNavigation(document.querySelector("#list-navigation-demo"));

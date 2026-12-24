@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-24
+
+### Added
+
+- `attachListNavigation(list, options?)` makes a list of `<wuik-list-row>` one tab stop: arrows, Home, End, type to find (accents and case ignored, `data-typeahead` text), hidden rows and closed groups skipped, a `preferredRow` for the tab stop, and with `onChoose` Shift ranges and Ctrl/Cmd+A for a list with several rows selected.
+- `createThemeController(storageKey?)` (start, current, set, toggle, onChange) and `<wuik-theme-switch storage-key compact>`: the system's theme by default, a switch, the choice remembered under the app's own key. FR/EN strings included.
+- `<wuik-text-input compact>` for a table's cell, with the host's `aria-label` naming the native input; `type="search"` with a clear button (and Escape) for a search field.
+- `<wuik-button icon>` for a button of one glyph, as wide as it is tall; it warns without an `aria-label`.
+- `<wuik-list-row>` has a `secondary` slot for a second, quieter text, and `heading-level` to put its button inside a heading for the header of a group that opens and closes.
+- `<wuik-dialog>` opens with the focus on the descendant that has `autofocus`, for the safe choice of a confirmation.
+- `<wuik-slider hide-readout>` and the `formatValue` property replace or hide the number shown beside the slider (the text is also the `aria-valuetext`).
+
+### Fixed
+
+- `<wuik-viewport-3d>` releases the WebGL context it probes support with at each mount, which was never released and counted against the browser's limit of about 16.
+
 ## [0.24.0] - 2026-12-23
 
 ### Added
@@ -226,7 +242,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Design tokens for color (with a light/dark pair), spacing, and typography, importable from the package's single CSS entrypoint. Dark mode is switched by setting `data-theme="dark"` on the page.
 
-[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.24.0...HEAD
+[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.25.0...HEAD
+[0.25.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.24.0...v0.25.0
 [0.24.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.23.1...v0.24.0
 [0.23.1]: https://github.com/openkakutou/web-ui-kit/compare/v0.23.0...v0.23.1
 [0.23.0]: https://github.com/openkakutou/web-ui-kit/compare/v0.22.0...v0.23.0

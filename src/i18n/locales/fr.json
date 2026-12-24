@@ -27,7 +27,8 @@
     "textInputMin": "Saisissez un nombre supérieur ou égal à {{min}}.",
     "textInputMax": "Saisissez un nombre inférieur ou égal à {{max}}.",
     "textInputNotNumber": "Saisissez un nombre valide.",
-    "toggleRequired": "Cette option est obligatoire."
+    "toggleRequired": "Cette option est obligatoire.",
+    "textInputClearSearch": "Effacer la recherche"
   },
   "dialog": {
     "close": "Fermer"
@@ -47,5 +48,11 @@
     "choose": "Choisir des fichiers",
     "chooseFolder": "Choisir un dossier",
     "folderUnreadable": "Impossible de lire ce dossier"
+  },
+  "theme": {
+    "switchToLight": "Passer en mode clair",
+    "switchToDark": "Passer en mode sombre",
+    "light": "Clair",
+    "dark": "Sombre"
   }
 }

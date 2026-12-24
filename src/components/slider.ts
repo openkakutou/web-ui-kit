@@ -9,7 +9,8 @@
  * min/max/step, or min >= max) falls back to sane defaults and shows a
  * visible invalid indicator rather than silently defaulting — a
  * well-formed value merely outside [min, max] is just clamped, like a
- * native range input. See
+ * native range input. The number shown beside the slider can be hidden with
+ * `hide-readout` or replaced by a text from the `formatValue` property. See
  * `.vibe/decisions/007-form-input-components-shared-conventions.md`.
  */
 
@@ -85,7 +86,7 @@ TEMPLATE.innerHTML = `
 
 export class WuikSliderElement extends HTMLElement {
   static get observedAttributes(): string[] {
-    return ["min", "max", "step", "value", "disabled", "label"];
+    return ["min", "max", "step", "value", "disabled", "label", "hide-readout"];
   }
 
   readonly #wrapper: HTMLElement;
@@ -93,6 +94,7 @@ export class WuikSliderElement extends HTMLElement {
   readonly #readout: HTMLElement;
   readonly #error: HTMLElement;
   #unsubscribeLocaleChange: (() => void) | undefined;
+  #formatValue: ((value: number) => string) | null = null;
 
   constructor() {
     super();
@@ -131,6 +133,34 @@ export class WuikSliderElement extends HTMLElement {
     this.setAttribute("value", String(next));
   }
 
+  /**
+   * Turns the number into the text shown beside the slider ("Close", "Far")
+   * and given to assistive technology as `aria-valuetext`, which the slider
+   * pattern asks for when the number alone is not meaningful
+   * (https://www.w3.org/WAI/ARIA/apg/patterns/slider/). Events keep the
+   * number. `null` goes back to the number.
+   */
+  get formatValue(): ((value: number) => string) | null {
+    return this.#formatValue;
+  }
+
+  set formatValue(next: ((value: number) => string) | null) {
+    this.#formatValue = next;
+    this.#showValue(this.#input.value);
+  }
+
+  #showValue(value: string): void {
+    const format = this.#formatValue;
+    if (format === null) {
+      this.#readout.textContent = value;
+      this.#input.removeAttribute("aria-valuetext");
+      return;
+    }
+    const text = format(Number(value));
+    this.#readout.textContent = text;
+    this.#input.setAttribute("aria-valuetext", text);
+  }
+
   #render(): void {
     const config = resolveSliderConfig({
       min: this.getAttribute("min"),
@@ -143,7 +173,8 @@ export class WuikSliderElement extends HTMLElement {
     this.#input.max = String(config.max);
     this.#input.step = String(config.step);
     this.#input.value = String(config.value);
-    this.#readout.textContent = String(config.value);
+    this.#showValue(String(config.value));
+    this.#readout.hidden = this.hasAttribute("hide-readout");
 
     const label = this.getAttribute("label");
     if (label) {
@@ -170,7 +201,7 @@ export class WuikSliderElement extends HTMLElement {
     if (this.hasAttribute("disabled")) {
       return;
     }
-    this.#readout.textContent = this.#input.value;
+    this.#showValue(this.#input.value);
     this.dispatchEvent(
       new CustomEvent("wuik-input", {
         detail: { value: Number(this.#input.value) },

@@ -124,4 +124,72 @@ describe("wuik-list-row", () => {
     const host = mountRow();
     expect(host.shadowRoot?.querySelector('slot[name="end"]')).not.toBeNull();
   });
+
+  describe("second text", () => {
+    it("projects a secondary slot under the main text, drawn quieter", () => {
+      const host = mountRow();
+      const slot = host.shadowRoot?.querySelector(
+        '.main slot[name="secondary"]',
+      );
+      expect(slot).not.toBeNull();
+      const css = host2css();
+      expect(css).toMatch(
+        /\.secondary\s*{[^}]*color:\s*var\(--wuik-color-text-muted\)/,
+      );
+      expect(css).toMatch(/\.secondary\s*{[^}]*text-overflow:\s*ellipsis/);
+    });
+
+    it("is part of the row's accessible name, as slotted content of the button", () => {
+      const host = mountRow();
+      const secondary = document.createElement("span");
+      secondary.slot = "secondary";
+      secondary.textContent = "3 states";
+      host.appendChild(secondary);
+      const slot = host.shadowRoot?.querySelector(
+        'slot[name="secondary"]',
+      ) as HTMLSlotElement;
+      expect(slot.assignedNodes()[0]).toBe(secondary);
+      expect(inner(host).contains(slot)).toBe(true);
+    });
+  });
+
+  describe("heading-level", () => {
+    const wrapper = (host: Element) =>
+      host.shadowRoot?.querySelector(".heading") as HTMLElement;
+
+    it("wraps the button in a heading of that level, as the accordion pattern does", () => {
+      const host = mountRow({ expandable: "", "heading-level": "3" });
+      expect(wrapper(host).getAttribute("role")).toBe("heading");
+      expect(wrapper(host).getAttribute("aria-level")).toBe("3");
+      expect(wrapper(host).contains(inner(host))).toBe(true);
+    });
+
+    it("has no heading without the attribute", () => {
+      const host = mountRow({ expandable: "" });
+      expect(wrapper(host).hasAttribute("role")).toBe(false);
+      expect(wrapper(host).hasAttribute("aria-level")).toBe(false);
+    });
+
+    it("follows the attribute when it changes or is removed", () => {
+      const host = mountRow({ "heading-level": "2" });
+      host.setAttribute("heading-level", "4");
+      expect(wrapper(host).getAttribute("aria-level")).toBe("4");
+      host.removeAttribute("heading-level");
+      expect(wrapper(host).hasAttribute("role")).toBe(false);
+    });
+
+    it("is a heading of level 2 when the level is not a number from 1 to 6", () => {
+      for (const bad of ["", "0", "7", "x", "2.5"]) {
+        const host = mountRow({ "heading-level": bad });
+        expect(wrapper(host).getAttribute("role")).toBe("heading");
+        expect(wrapper(host).getAttribute("aria-level")).toBe("2");
+      }
+    });
+
+    it("keeps the disclosure working inside the heading", () => {
+      const host = mountRow({ expandable: "", "heading-level": "3" });
+      inner(host).click();
+      expect(inner(host).getAttribute("aria-expanded")).toBe("true");
+    });
+  });
 });
