@@ -118,6 +118,94 @@ for (const theme of ["light", "dark"]) {
   });
 }
 
+for (const theme of ["light", "dark"]) {
+  test(`a line marked far down, with its number beside it, matches its ${theme} baseline screenshot`, async ({
+    page,
+  }) => {
+    await page.evaluate((name) => {
+      document.documentElement.setAttribute("data-theme", name);
+    }, theme);
+    await page.addStyleTag({
+      content:
+        "#section-code-marked-far { position: absolute; top: 0; left: 0; width: 640px; z-index: 1; background: var(--wuik-color-bg); }",
+    });
+    await expect(page.locator("#section-code-marked-far")).toHaveScreenshot(
+      `section-code-marked-far-${theme}.png`,
+    );
+  });
+}
+
+/**
+ * The row of a number in the gutter, the row of the same line in the coloured
+ * text and the band of the mark start on the same pixel, whatever the line,
+ * the zoom and the density (backlog item 046: the gutter used to drift from
+ * the text by a row, a few hundred lines down).
+ */
+for (const scale of [1, 1.25, 2]) {
+  test.describe(`at a device pixel ratio of ${scale}`, () => {
+    test.use({ deviceScaleFactor: scale });
+
+    test("the gutter, the text and the mark stay on the same rows down a long text", async ({
+      page,
+    }) => {
+      const rows = await page
+        .locator("#code-marked-far")
+        .evaluate(async (field) => {
+          const root = (field as HTMLElement).shadowRoot as ShadowRoot;
+          const cells = [
+            ...root.querySelectorAll(".gutter div"),
+          ] as HTMLElement[];
+          const layer = root.querySelector(".layer") as HTMLElement;
+          const textarea = root.querySelector(
+            "textarea",
+          ) as HTMLTextAreaElement;
+          const measured: { row: number; gutter: number; text: number }[] = [];
+          for (const row of [0, 100, 250, 399]) {
+            textarea.scrollTop = Math.max(0, (row - 3) * 20);
+            textarea.dispatchEvent(new Event("scroll"));
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            const cell = cells[row];
+            // The first character of the row in the coloured text.
+            const walker = document.createTreeWalker(
+              layer,
+              NodeFilter.SHOW_TEXT,
+            );
+            let line = 0;
+            let top = Number.NaN;
+            for (
+              let node = walker.nextNode();
+              node !== null && Number.isNaN(top);
+              node = walker.nextNode()
+            ) {
+              const text = (node as Text).data;
+              for (let at = 0; at < text.length; at += 1) {
+                if (line === row) {
+                  const range = document.createRange();
+                  range.setStart(node, at);
+                  range.setEnd(node, at + 1);
+                  top = range.getClientRects()[0]?.top ?? Number.NaN;
+                  break;
+                }
+                if (text[at] === "\n") line += 1;
+              }
+            }
+            measured.push({
+              row,
+              gutter: cell?.getBoundingClientRect().top ?? Number.NaN,
+              text: top,
+            });
+          }
+          return measured;
+        });
+      const offsets = rows.map((entry) => entry.text - entry.gutter);
+      // The glyph box sits at the same distance from the top of its row in every row: no row drifts.
+      expect(Math.max(...offsets) - Math.min(...offsets)).toBeLessThanOrEqual(
+        0.01,
+      );
+    });
+  });
+}
+
 /** The section and 90 px under it, where a tooltip or a bubble is drawn. */
 async function sectionWithRoomBelow(page: Page, id: string) {
   const box = await page.locator(`#${id}`).boundingBox();

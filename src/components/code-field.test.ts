@@ -130,12 +130,30 @@ describe("wuik-code-field", () => {
       expect(part(field, ".layer").getAttribute("aria-hidden")).toBe("true");
     });
 
-    it("follow the scrolling of the text", () => {
+    it("follow the scrolling of the text, moved by it and not scrolled on their own", () => {
+      const field = mountField({ label: "S", value: "a\n".repeat(100) });
+      textarea(field).scrollTop = 120;
+      textarea(field).scrollLeft = 7;
+      textarea(field).dispatchEvent(new Event("scroll"));
+      expect(part(field, ".gutter").style.transform).toBe("translateY(-120px)");
+      expect(part(field, ".layer").style.transform).toBe(
+        "translate(-7px, -120px)",
+      );
+    });
+
+    it("stay where the text is when they are made again: a new text, a new colouring, a new mark", () => {
       const field = mountField({ label: "S", value: "a\n".repeat(100) });
       textarea(field).scrollTop = 120;
       textarea(field).dispatchEvent(new Event("scroll"));
-      expect(part(field, ".gutter").scrollTop).toBe(120);
-      expect(part(field, ".layer").scrollTop).toBe(120);
+      type(field, "b\n".repeat(100));
+      (field as unknown as { highlight: unknown }).highlight = (
+        text: string,
+      ) => [{ text }];
+      field.setAttribute("marked-line", "5");
+      expect(part(field, ".gutter").style.transform).toBe("translateY(-120px)");
+      expect(part(field, ".layer").style.transform).toBe(
+        "translate(0px, -120px)",
+      );
     });
   });
 
@@ -204,7 +222,7 @@ describe("wuik-code-field", () => {
         gutterCells(field).map((c) => c.classList.contains("is-marked")),
       ).toEqual([false, true, false]);
       expect(band(field)).not.toBeNull();
-      expect(band(field).style.top).toContain("* 1.5em");
+      expect(band(field).style.top).toContain("* var(--code-line)");
       expect(band(field).getAttribute("aria-hidden")).toBe("true");
     });
 
@@ -259,6 +277,42 @@ describe("wuik-code-field", () => {
       expect(textarea(field).selectionStart).toBe(
         lines.slice(0, 19).join("\n").length + 1,
       );
+    });
+
+    it("waits for the field to have a size before it scrolls to the marked line: one set up in a closed dialog has no line height", () => {
+      vi.spyOn(window, "getComputedStyle").mockReturnValue({
+        lineHeight: "20px",
+      } as CSSStyleDeclaration);
+      let observed: (() => void) | undefined;
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(callback: () => void) {
+            observed = callback;
+          }
+          observe() {}
+          disconnect() {}
+        },
+      );
+      const lines = Array.from({ length: 30 }, (_, i) => `line ${i + 1}`);
+      const field = mountField({
+        label: "S",
+        readonly: "",
+        value: lines.join("\n"),
+        "marked-line": "20",
+      });
+      let height = 0;
+      Object.defineProperty(textarea(field), "clientHeight", {
+        get: () => height,
+      });
+      expect(textarea(field).scrollTop).toBe(0);
+      observed?.();
+      expect(textarea(field).scrollTop).toBe(0);
+      height = 200;
+      observed?.();
+      expect(textarea(field).scrollTop).toBe(16 * 20);
+      expect(part(field, ".gutter").style.transform).toBe("translateY(-320px)");
+      vi.unstubAllGlobals();
     });
 
     it("leaves a field written in where it is", () => {

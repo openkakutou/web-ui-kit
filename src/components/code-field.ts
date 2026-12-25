@@ -80,12 +80,20 @@ TEMPLATE.innerHTML = `
     }
 
     .frame {
+      /* One row height for the gutter, the text and the mark: a whole number of pixels, so that a row of any of the three starts on the same pixel. */
+      --code-line: calc(var(--wuik-font-size-sm) * 1.5);
       display: flex;
       height: var(--wuik-code-field-height, clamp(12rem, 45vh, 32rem));
       overflow: hidden;
       background: var(--wuik-color-surface);
       border: var(--wuik-border-width) solid var(--wuik-color-border-control);
       border-radius: var(--wuik-radius-control);
+    }
+
+    @supports (height: round(up, 1px, 1px)) {
+      .frame {
+        --code-line: round(up, calc(var(--wuik-font-size-sm) * 1.5), 1px);
+      }
     }
 
     .frame:focus-within {
@@ -100,27 +108,24 @@ TEMPLATE.innerHTML = `
       padding: var(--wuik-space-2) var(--wuik-space-3);
       font-family: var(--wuik-font-family-mono);
       font-size: var(--wuik-font-size-sm);
-      line-height: 1.5;
+      line-height: var(--code-line);
       tab-size: 4;
       box-sizing: border-box;
     }
 
-    .gutter {
+    /* The numbers and the coloured text are not scrollers: they are moved by the scroll of the textarea, the one that scrolls (a scroller of their own was clamped or reset when its content was made again, and drifted). */
+    .gutter-clip {
       flex: 0 0 auto;
-      min-width: 3rem;
-      padding-right: var(--wuik-space-2);
       overflow: hidden;
-      text-align: right;
-      color: var(--wuik-color-text-muted);
       border-right: var(--wuik-border-width) solid var(--wuik-color-border);
-      user-select: none;
     }
 
-    /* The numbers stop above the horizontal scrollbar of the field, like its text. */
-    .gutter::after {
-      content: "";
-      display: block;
-      height: 1.5rem;
+    .gutter {
+      min-width: 3rem;
+      padding-right: var(--wuik-space-2);
+      text-align: right;
+      color: var(--wuik-color-text-muted);
+      user-select: none;
     }
 
     .gutter .is-marked {
@@ -134,7 +139,7 @@ TEMPLATE.innerHTML = `
       left: 0;
       min-width: 100%;
       width: max-content;
-      height: 1.5em;
+      height: var(--code-line);
       box-sizing: border-box;
       /* Neutral, not the focus amber or the error red; the fill stays under 5 % so that every syntax colour keeps 4.5:1 on it (light theme: the function green is 4.98:1 on the surface), the two lines carry the mark. */
       background: color-mix(in srgb, var(--wuik-color-text) 4%, transparent);
@@ -155,7 +160,21 @@ TEMPLATE.innerHTML = `
       min-width: 0;
     }
 
-    .layer,
+    .layer-clip {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .layer {
+      position: relative;
+      width: max-content;
+      min-width: 100%;
+      white-space: pre;
+      color: var(--wuik-color-text);
+    }
+
     textarea {
       position: absolute;
       inset: 0;
@@ -163,16 +182,6 @@ TEMPLATE.innerHTML = `
       height: 100%;
       white-space: pre;
       overflow-wrap: normal;
-    }
-
-    .layer {
-      overflow: hidden;
-      color: var(--wuik-color-text);
-      pointer-events: none;
-      padding-bottom: calc(var(--wuik-space-2) + 1.5rem);
-    }
-
-    textarea {
       overflow: auto;
       resize: none;
       color: transparent;
@@ -229,9 +238,13 @@ TEMPLATE.innerHTML = `
     }
   </style>
   <div class="frame">
-    <div class="gutter" aria-hidden="true"></div>
+    <div class="gutter-clip">
+      <div class="gutter" aria-hidden="true"></div>
+    </div>
     <div class="surface">
-      <pre class="layer" aria-hidden="true"></pre>
+      <div class="layer-clip">
+        <pre class="layer" aria-hidden="true"></pre>
+      </div>
       <textarea spellcheck="false" wrap="off" autocapitalize="off"></textarea>
     </div>
   </div>
@@ -259,6 +272,9 @@ export class WuikCodeFieldElement extends HTMLElement {
   #tabLeaves = false;
   #warned = false;
   #unsubscribeLocaleChange: (() => void) | undefined;
+  /** A read only field still has to scroll to its marked line, when it has a size. */
+  #pendingOpen = false;
+  #resizeObserver: ResizeObserver | undefined;
 
   constructor() {
     super();
@@ -274,7 +290,7 @@ export class WuikCodeFieldElement extends HTMLElement {
     this.#problemLine.id = `${id}-problem`;
 
     this.#textarea.addEventListener("input", this.#handleInput);
-    this.#textarea.addEventListener("scroll", this.#syncScroll);
+    this.#textarea.addEventListener("scroll", this.#followScroll);
     this.#textarea.addEventListener("blur", () => {
       this.#tabLeaves = false;
     });
@@ -284,9 +300,18 @@ export class WuikCodeFieldElement extends HTMLElement {
   connectedCallback(): void {
     this.#render();
     this.#unsubscribeLocaleChange = onLocaleChange(() => this.#render());
+    if (typeof ResizeObserver !== "undefined") {
+      this.#resizeObserver = new ResizeObserver(() => {
+        this.#applyOpen();
+        this.#followScroll();
+      });
+      this.#resizeObserver.observe(this.#textarea);
+    }
   }
 
   disconnectedCallback(): void {
+    this.#resizeObserver?.disconnect();
+    this.#resizeObserver = undefined;
     this.#unsubscribeLocaleChange?.();
     this.#unsubscribeLocaleChange = undefined;
   }
@@ -315,22 +340,46 @@ export class WuikCodeFieldElement extends HTMLElement {
   /**
    * A text set in a field nobody writes in is read from its first line: the
    * browser leaves the caret at the end of a text set by script, and focusing
-   * the field (a dialog does) would scroll there.
+   * the field (a dialog does) would scroll there. The scroll itself waits for
+   * the field to have a size (`#applyOpen`): a field set up before it is shown
+   * (in a closed dialog) has no line height to count in.
    */
   #openReadOnlyAtStart(): void {
     if (!this.hasAttribute("readonly")) {
+      this.#pendingOpen = false;
       return;
     }
     const row = this.#markedRow();
     if (row === null) {
       this.#textarea.setSelectionRange(0, 0);
-      this.#textarea.scrollTop = 0;
-      this.#textarea.scrollLeft = 0;
+    } else {
+      const lines = this.#textarea.value.split("\n");
+      const start = lines.slice(0, row).join("\n").length + (row > 0 ? 1 : 0);
+      this.#textarea.setSelectionRange(start, start);
+    }
+    this.#pendingOpen = true;
+    this.#applyOpen();
+  }
+
+  /** Scrolls to the marked line (or the start) once the field is laid out; the observer calls it again until it is. */
+  #applyOpen(): void {
+    if (!this.#pendingOpen) {
       return;
     }
-    const lines = this.#textarea.value.split("\n");
-    const start = lines.slice(0, row).join("\n").length + (row > 0 ? 1 : 0);
-    this.#textarea.setSelectionRange(start, start);
+    if (
+      typeof ResizeObserver !== "undefined" &&
+      this.#textarea.clientHeight === 0
+    ) {
+      return;
+    }
+    this.#pendingOpen = false;
+    const row = this.#markedRow();
+    if (row === null) {
+      this.#textarea.scrollTop = 0;
+      this.#textarea.scrollLeft = 0;
+      this.#followScroll();
+      return;
+    }
     const lineHeight = Number.parseFloat(
       getComputedStyle(this.#textarea).lineHeight,
     );
@@ -340,6 +389,11 @@ export class WuikCodeFieldElement extends HTMLElement {
       Math.max(0, (row - MARK_LINES_ABOVE) * height),
     );
     this.#textarea.scrollLeft = 0;
+    this.#followScroll();
+    // The browser can move the offset by a pixel after this without a scroll event: read it again once laid out.
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(this.#followScroll);
+    }
   }
 
   /** The index, from 0, of the marked line in the text, or `null` when none is marked or it is outside the text. */
@@ -432,6 +486,7 @@ export class WuikCodeFieldElement extends HTMLElement {
       }
       this.#gutter.append(cell);
     }
+    this.#followScroll();
   }
 
   /** The tokens of the app's colouring, or the whole text as one plain token when there is none or it does not add up. */
@@ -471,9 +526,10 @@ export class WuikCodeFieldElement extends HTMLElement {
       const mark = document.createElement("div");
       mark.className = "mark";
       mark.setAttribute("aria-hidden", "true");
-      mark.style.top = `calc(var(--wuik-space-2) + ${row} * 1.5em)`;
+      mark.style.top = `calc(var(--wuik-space-2) + ${row} * var(--code-line))`;
       this.#layer.append(mark);
     }
+    this.#followScroll();
   }
 
   #paintProblem(): void {
@@ -499,10 +555,17 @@ export class WuikCodeFieldElement extends HTMLElement {
     this.#textarea.setAttribute("aria-describedby", describedBy.join(" "));
   }
 
-  readonly #syncScroll = (): void => {
-    this.#layer.scrollTop = this.#textarea.scrollTop;
-    this.#layer.scrollLeft = this.#textarea.scrollLeft;
-    this.#gutter.scrollTop = this.#textarea.scrollTop;
+  /**
+   * The numbers and the coloured text are moved by the scroll of the textarea,
+   * the only one: from here, after each time they are made again and when the
+   * field is resized, so that no row of one can be on another row than the
+   * same row of the text.
+   */
+  readonly #followScroll = (): void => {
+    const x = this.#textarea.scrollLeft;
+    const y = this.#textarea.scrollTop;
+    this.#layer.style.transform = `translate(${-x}px, ${-y}px)`;
+    this.#gutter.style.transform = `translateY(${-y}px)`;
   };
 
   readonly #handleInput = (): void => {

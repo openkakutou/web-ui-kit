@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.29.5] - 2026-12-25
+
+### Fixed
+
+- `<wuik-code-field>`: the line numbers could sit a row off the text, a few hundred lines down (seen in character-viewer-web: the bold number of the marked line one row above the marked row, from line 1072 of a block of 273 lines). The gutter and the coloured layer were scrollers of their own, set from the textarea's scroll only when it fired a scroll event; making either again (a new colouring, a new text) reset or clamped its own offset and nothing set it back (measured: textarea and gutter at 3032, layer at 3011). They are now moved by the textarea's scroll (a transform, read again after each repaint, on resize and once after opening), so they have no offset of their own. The row height is one value for the numbers, the text and the mark, a whole number of pixels (`round(up, 1.5 * font size, 1px)`: 20 px, not 19.5), so a row starts on a whole pixel. A read only field set up before it is shown (in a closed dialog, or hidden) now opens on its marked line when it gets a size: it opened at the top, or a few lines off, as the line height was not known.
+
 ## [0.29.4] - 2026-12-24
 
 ### Added
@@ -351,7 +357,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Design tokens for color (with a light/dark pair), spacing, and typography, importable from the package's single CSS entrypoint. Dark mode is switched by setting `data-theme="dark"` on the page.
 
-[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.4...HEAD
+[Unreleased]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.5...HEAD
+[0.29.5]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.4...v0.29.5
 [0.29.4]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.3...v0.29.4
 [0.29.3]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.2...v0.29.3
 [0.29.2]: https://github.com/openkakutou/web-ui-kit/compare/v0.29.1...v0.29.2

@@ -767,3 +767,23 @@ document.querySelector("#code-marked").highlight = (text) => {
   if (last < text.length) tokens.push({ text: text.slice(last) });
   return tokens;
 };
+
+// Backlog item 046: a long block marked far down, set up before it is on the page (as a popup does).
+const farLines = Array.from({ length: 400 }, (_, index) => {
+  if (index % 5 === 0) return `; ${index + 1}`;
+  return `value = ${index + 1}`;
+});
+const farField = document.createElement("wuik-code-field");
+farField.id = "code-marked-far";
+farField.setAttribute("label", "Far down");
+farField.setAttribute("readonly", "");
+farField.setAttribute("first-line", "907");
+farField.setAttribute("marked-line", "1207");
+farField.style.setProperty("--wuik-code-field-height", "11rem");
+farField.setAttribute("value", farLines.join("\n"));
+farField.highlight = document.querySelector("#code-marked").highlight;
+const farSection = document.createElement("div");
+farSection.id = "section-code-marked-far";
+farSection.style.maxWidth = "520px";
+farSection.append(farField);
+document.querySelector("#section-code-marked").after(farSection);
